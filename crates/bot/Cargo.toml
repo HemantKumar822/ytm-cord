@@ -12,14 +12,17 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0"
+async-trait = "0.1"
 dashmap = "6"
 dotenvy = "0.15"
 poise = "0.6"
 rand = "0.8"
+rodio = { version = "0.22", default-features = false }
 serenity = { version = "0.12", default-features = false, features = ["client", "gateway", "rustls_backend", "model", "cache"] }
 songbird = { version = "0.6.1", default-features = false, features = ["builtin-queue", "driver", "gateway", "rustls", "serenity", "tungstenite"] }
 symphonia = "0.5"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
 ytm-engine = { path = "../ytm-engine" }

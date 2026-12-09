@@ -1,5 +1,13 @@
 //! `ytm-cord` — Headless Discord music bot entrypoint.
 
+// Wired by Task 6 (player & commands).
+#[allow(dead_code)]
+pub mod audio_bridge;
+#[allow(dead_code)]
+pub mod config;
+#[allow(dead_code)]
+pub mod state;
+
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
