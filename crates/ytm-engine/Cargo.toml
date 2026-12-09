@@ -10,8 +10,6 @@ description = "Headless YouTube Music search, InnerTube resolution, parallel str
 anyhow = "1.0"
 base64 = "0.22"
 bytes = "1.10"
-crossbeam-channel = "0.5"
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
 localzone = "0.3"
 log = "0.4"
 mpeg2ts-reader = "0.18"
