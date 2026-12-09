@@ -1,0 +1,18 @@
+# Build artifacts
+/target
+Cargo.lock
+
+# Environment & runtime state
+.env
+.env.*
+!.env.example
+ytmapi.json
+*.log
+
+# IDE & OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
