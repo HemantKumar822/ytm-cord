@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ytm-cord: Discord music bot for YouTube Music in Rust</title>
+<meta name="description" content="Stream YouTube Music tracks, albums, and playlists in Discord voice channels using 15 slash commands, Rust decoding, and Songbird DAVE encryption.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ytm-cord">
+<meta property="og:title" content="ytm-cord: Discord music bot for YouTube Music in Rust">
+<meta property="og:description" content="Stream YouTube Music in Discord voice channels using 15 slash commands, Rust decoding, and Songbird DAVE encryption.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1E1F22">
+<!-- <link rel="canonical" href="https://hemantkumar822.github.io/ytm-cord/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+:root {
+  --p-bg: #1E1F22; --p-surface: #2B2D31; --p-ink: #F2F3F5; --p-muted: #B5BAC1;
+  --p-accent: #5865F2; --p-accent-ink: #FFFFFF; --p-action: #5865F2; --p-action-ink: #FFFFFF;
+  --p-inv-bg: #F2F3F5; --p-inv-surface: #E3E5E8; --p-inv-ink: #1E1F22; --p-inv-muted: #4E5058;
+  --p-inv-accent: #5865F2; --p-inv-accent-ink: #FFFFFF; --p-inv-action: #1E1F22; --p-inv-action-ink: #F2F3F5;
+  --ytm-red: #FF6B63;
+  --font-display: "Pixelify Sans", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.02em;
+  --display-tracking-xl: -0.03em;
+  --display-stretch: 100%;
+  --ly-scale: 0.96;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav nav-centre, close close-word, footer footer-columns, rhythm surface-pairs, buttons solid, mark arc, palette discord-slate-pixel (#1E1F22/#2B2D31/#5865F2/#FF4E45), type Pixelify Sans + Host Grotesk + JetBrains Mono
+     moments: counter-rolls (#architecture) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>ytm-cord</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#simulator">Simulator <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Interactive tools</p>
+              <a href="#simulator">Command simulator<span>Test Discord slash replies</span></a>
+              <a href="#setup">OAuth2 invite builder<span>Generate your bot link locally</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Documentation</p>
+              <a href="#architecture">Audio pipeline<span>ytm-engine into Songbird PCM</span></a>
+              <a href="#commands">Slash commands<span>All 15 guild commands</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#setup">Setup</a></div>
+      <div class="nav__item"><a class="nav__link" href="#architecture">Architecture</a></div>
+      <div class="nav__item"><a class="nav__link" href="#commands">Commands</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/HemantKumar822/ytm-cord" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO: centred -->
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="hero__c">
+          <a class="pill" href="#architecture"><span>ytm-cord v0.1.0</span><span class="muted">GPL-3.0 · Rust + Songbird</span></a>
+          <h1 id="hero-h">Discord music bot for YouTube Music</h1>
+          <p class="hero__lead">Streams songs, albums, and playlists directly into Discord voice channels with 15 slash commands, DAVE encryption, and zero browser runtime.</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="#simulator">Try command simulator</a>
+          </div>
+        </div>
+        <div class="hero__window" role="img" aria-label="Retro terminal Discord preview with ASCII cassette deck showing /play resolving Around the World">
+          <div class="ly-piece d-win d-win--dark" aria-hidden="true">
+            <div class="d-win__bar">
+              <span class="d-win__dots"><i></i><i></i><i></i></span>
+              <span><b>ytm-cord</b> · #music-bot</span>
+              <span class="sp"></span>
+              <span class="mono">Songbird 0.6.1 · DAVE E2EE</span>
+            </div>
+            <div class="d-win__body">
+              <div class="hero-side">
+                <pre class="ascii-mascot" aria-hidden="true">+------------------+
+| ytm-cord :: TAPE |
+|  (o)========(o)  |
+|  ▁▃▆█▇▅▃▅▆▄▂▁   |
++------------------+</pre>
+                <div class="hero-side__item is-on"><b>General VC</b><span>48 kHz Opus · E2EE</span></div>
+                <div class="hero-side__item"><b>Resolver</b><span>VISIONOS itag 251</span></div>
+              </div>
+              <div class="convo">
+                <div class="d-chat" data-ly-steps="850">
+                  <div class="d-msg d-msg--me"><span class="mono">/play</span> daft punk around the world</div>
+                  <div class="d-tool" data-step>ytm-engine resolved track · 4 parallel range workers</div>
+                  <div class="d-embed" data-step>
+                    <div class="d-embed__author">Now Playing</div>
+                    <div class="d-embed__title">Around the World</div>
+                    <div class="d-embed__fields">
+                      <div><span>Artist</span><b>Daft Punk</b></div>
+                      <div><span>Duration</span><b>7:09</b></div>
+                      <div><span>Album</span><b>Homework</b></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: Interactive Discord Command & ASCII Signal-Chain Simulator -->
+  <section class="section" id="simulator" aria-labelledby="sim-h">
+    <div class="wrap">
+      <div class="grid section-intro">
+        <div class="span-5">
+          <h2 id="sim-h">Discord command simulator and audio chain</h2>
+        </div>
+        <div class="span-6 start-7">
+          <p class="t-lead">Trigger five core commands to inspect the Discord embed alongside the five-stage audio path from chat to voice UDP.</p>
+        </div>
+      </div>
+
+      <div class="sim-shell frame ui ui-simulator fill">
+        <div class="sim-controls">
+          <div class="sim-block">
+            <p class="t-label muted">Slash commands</p>
+            <div class="sim-cmd-list" role="tablist" aria-label="Discord slash commands">
+              <button type="button" class="sim-cmd" role="tab" aria-selected="true" data-cmd="play">
+                <span class="mono">/play</span>
+                <span class="sim-cmd__hint">URL or search</span>
+              </button>
+              <button type="button" class="sim-cmd" role="tab" aria-selected="false" data-cmd="search">
+                <span class="mono">/search</span>
+                <span class="sim-cmd__hint">Top 5 selector</span>
+              </button>
+              <button type="button" class="sim-cmd" role="tab" aria-selected="false" data-cmd="queue">
+                <span class="mono">/queue</span>
+                <span class="sim-cmd__hint">Paginated list</span>
+              </button>
+              <button type="button" class="sim-cmd" role="tab" aria-selected="false" data-cmd="nowplaying">
+                <span class="mono">/nowplaying</span>
+                <span class="sim-cmd__hint">Live progress</span>
+              </button>
+              <button type="button" class="sim-cmd" role="tab" aria-selected="false" data-cmd="radio">
+                <span class="mono">/radio</span>
+                <span class="sim-cmd__hint">Autoplay seed</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sim-block sim-pipeline">
+            <div class="sim-pipeline__head">
+              <p class="t-label muted">ASCII signal chain</p>
+              <span class="mono sim-telemetry" id="sim-telemetry">VISIONOS itag 251 · 48 kHz</span>
+            </div>
+            <ol class="pipeline-steps" id="pipeline-steps" aria-live="polite">
+              <li class="pipe-step is-done" data-stage="0">
+                <span class="pipe-step__glyph mono" aria-hidden="true">01&gt;</span>
+                <div><b>Discord Chat</b><span>Poise slash command</span></div>
+              </li>
+              <li class="pipe-step is-done" data-stage="1">
+                <span class="pipe-step__glyph mono" aria-hidden="true">├─▶</span>
+                <div><b>ytm-engine</b><span>WEB_REMIX InnerTube</span></div>
+              </li>
+              <li class="pipe-step is-done" data-stage="2">
+                <span class="pipe-step__glyph mono" aria-hidden="true">├─▶</span>
+                <div><b>Lazy YtmCompose</b><span>4x range buffer</span></div>
+              </li>
+              <li class="pipe-step is-done" data-stage="3">
+                <span class="pipe-step__glyph mono" aria-hidden="true">├─▶</span>
+                <div><b>Songbird + DAVE E2EE</b><span>RawAdapter f32 PCM</span></div>
+              </li>
+              <li class="pipe-step is-done" data-stage="4">
+                <span class="pipe-step__glyph mono" aria-hidden="true">└─▶</span>
+                <div><b>Voice Channel</b><span>Encrypted Opus UDP</span></div>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="sim-preview" aria-live="polite">
+          <div class="sim-preview__bar">
+            <div class="sim-preview__chan">
+              <img class="ic ic-20" src="assets/icons/discord.svg" alt="Discord" width="20" height="16" loading="lazy">
+              <span>#music-requests</span>
+            </div>
+            <span class="mono t-label muted" id="sim-status-tag">Track active in General VC</span>
+          </div>
+          <div class="sim-preview__body" id="sim-discord-output"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Interactive 3-Step Setup & Client-Side OAuth2 Invite Generator -->
+  <section class="section ground-surface" id="setup" aria-labelledby="setup-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="setup-h">Three-step bot setup and invite builder</h2>
+      </div>
+
+      <div class="grid setup-grid">
+        <ol class="setup-steps span-5">
+          <li class="setup-step">
+            <div class="setup-step__head">
+              <span class="step-num">01</span>
+              <h3>Download the standalone Windows bot</h3>
+            </div>
+            <p>Grab <span class="mono">ytm-cord-windows-x86_64.exe</span> from GitHub Releases. Opus, TLS, and audio decoders are statically linked.</p>
+          </li>
+          <li class="setup-step">
+            <div class="setup-step__head">
+              <span class="step-num">02</span>
+              <h3>Paste your Discord bot token in the wizard</h3>
+            </div>
+            <p>Open the local setup page on <span class="mono">127.0.0.1</span>, enable <span class="mono">Guilds</span> and <span class="mono">Guild Voice States</span>, and save <span class="mono">.env</span>.</p>
+          </li>
+          <li class="setup-step">
+            <div class="setup-step__head">
+              <span class="step-num">03</span>
+              <h3>Run ytm-cord automatically at Windows login</h3>
+            </div>
+            <p>Tick background startup (<span class="mono">--background</span>) so <span class="mono">ytm-cord</span> stays ready whenever you type <span class="mono">/play</span> in Discord.</p>
+          </li>
+        </ol>
+
+        <div class="setup-gen frame span-6 start-7 ui ui-invite">
+          <div class="setup-gen__head">
+            <div class="setup-gen__title-row">
+              <img class="ic ic-24" src="assets/icons/discord.svg" alt="Discord" width="24" height="19" loading="lazy">
+              <h3>Discord OAuth2 invite link builder</h3>
+            </div>
+            <p>Runs 100% client-side in your browser. Nothing is sent or stored.</p>
+          </div>
+          <div class="setup-gen__field">
+            <label for="app-id-input">Discord Application ID</label>
+            <div class="setup-gen__input-row">
+              <input id="app-id-input" type="text" inputmode="numeric" autocomplete="off" placeholder="1234567890123456789" value="1340928174650912768" aria-describedby="app-id-hint">
+              <button type="button" class="btn btn--secondary" id="app-id-sample">Use sample ID</button>
+            </div>
+            <p class="t-small muted" id="app-id-hint">Enter a 17 to 20 digit ID from the Discord Developer Portal.</p>
+          </div>
+          <div class="setup-gen__perms">
+            <label class="perm-check">
+              <input type="checkbox" id="perm-embeds" checked>
+              <span>Include View Channels and Embed Links (recommended)</span>
+            </label>
+          </div>
+          <div class="setup-gen__out">
+            <p class="t-label muted">Generated OAuth2 URL</p>
+            <div class="mono setup-gen__url" id="invite-url-box">https://discord.com/oauth2/authorize?client_id=1340928174650912768&amp;permissions=3165184&amp;integration_type=0&amp;scope=bot+applications.commands</div>
+          </div>
+          <div class="btn-row setup-gen__actions">
+            <button type="button" class="btn btn--secondary" id="copy-invite-btn">Copy invite URL</button>
+            <a class="btn btn--primary" id="open-invite-link" href="https://discord.com/oauth2/authorize?client_id=1340928174650912768&amp;permissions=3165184&amp;integration_type=0&amp;scope=bot+applications.commands" target="_blank" rel="noopener noreferrer">Open Discord invite</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: Engine Architecture & Counter Rolls Moment -->
+  <section class="section" id="architecture" aria-labelledby="arch-h">
+    <div class="wrap">
+      <div class="grid section-intro">
+        <div class="span-5">
+          <h2 id="arch-h">Headless Rust engine inside Songbird</h2>
+        </div>
+        <div class="span-6 start-7">
+          <p class="t-lead">Extracts InnerTube search, link parsing, parallel HTTP range buffering, and Opus/HLS/MP4 decoding from ytm-rs with zero desktop GUI dependencies.</p>
+        </div>
+      </div>
+
+      <div class="arch-body">
+        <div class="arch-stats grid" data-moment="counter-rolls">
+          <div class="arch-stat span-3">
+            <p class="t-stat">15</p>
+            <p class="t-small muted">Discord slash commands for playback and queue state</p>
+          </div>
+          <div class="arch-stat span-3">
+            <p class="t-stat">4</p>
+            <p class="t-small muted">Parallel HTTP range workers per active track</p>
+          </div>
+          <div class="arch-stat span-3">
+            <p class="t-stat">0</p>
+            <p class="t-small muted">Browser, Electron, or external yt-dlp processes</p>
+          </div>
+          <div class="arch-stat span-3">
+            <p class="t-stat">94</p>
+            <p class="t-small muted">Passing workspace unit tests in Cargo</p>
+          </div>
+        </div>
+
+        <div class="arch-frame frame">
+          <div class="ascii-arch" role="img" aria-label="Architecture pipeline from YouTube Music WEB_REMIX through ytm-engine and Songbird DAVE E2EE to Discord voice channels">
+            <div class="ascii-arch__row">
+              <div class="ascii-node">
+                <div class="ascii-node__head">
+                  <img class="ic ic-20" src="assets/icons/youtube.svg" alt="" width="20" height="14" loading="lazy">
+                  <span class="mono">YouTube Music</span>
+                </div>
+                <p class="mono muted">WEB_REMIX + link::parse</p>
+              </div>
+              <span class="ascii-arrow mono" aria-hidden="true">──▶</span>
+              <div class="ascii-node ascii-node--core">
+                <div class="ascii-node__head">
+                  <img class="ic ic-20 ic-ink" src="assets/icons/rust.svg" alt="" width="20" height="20" loading="lazy">
+                  <span class="mono">ytm-engine</span>
+                </div>
+                <pre class="ascii-tree" aria-hidden="true">├─ VISIONOS Opus itag 251
+├─ VISIONOS HLS itag 234
+└─ 4x range workers (256 KiB)</pre>
+              </div>
+              <span class="ascii-arrow mono" aria-hidden="true">──▶</span>
+              <div class="ascii-node">
+                <div class="ascii-node__head">
+                  <span class="mono">YtmCompose + Songbird</span>
+                </div>
+                <pre class="ascii-tree" aria-hidden="true">├─ TrackDecoder -> f32 PCM
+├─ RawAdapter -> 48 kHz
+└─ opus2 + davey DAVE E2EE</pre>
+              </div>
+              <span class="ascii-arrow mono" aria-hidden="true">──▶</span>
+              <div class="ascii-node ascii-node--out">
+                <div class="ascii-node__head">
+                  <img class="ic ic-20" src="assets/icons/discord.svg" alt="" width="20" height="16" loading="lazy">
+                  <span class="mono">Discord VC</span>
+                </div>
+                <p class="mono muted">Encrypted UDP voice</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ascii-crates grid mono">
+          <div class="ascii-crate span-6"><b>crates/ytm-engine</b><span>model · link · ytmapi · ytm · innertube · stream · opus · hls · sponsorblock</span></div>
+          <div class="ascii-crate span-6"><b>crates/bot</b><span>main · config · state · audio_bridge · player · commands · setup · autostart</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: All 15 Slash Commands -->
+  <section class="section ground-surface" id="commands" aria-labelledby="cmd-h">
+    <div class="wrap">
+      <div class="section-head--split">
+        <div>
+          <h2 id="cmd-h">Fifteen Discord slash commands</h2>
+          <p class="t-lead">Guild-scoped or global registration via Poise, backed by a single GuildState queue per server.</p>
+        </div>
+        <a class="link" href="https://github.com/HemantKumar822/ytm-cord/blob/main/crates/bot/src/commands/mod.rs" target="_blank" rel="noopener noreferrer">Inspect command source</a>
+      </div>
+
+      <div class="grid cmd-columns">
+        <div class="cmd-col span-4">
+          <p class="t-label muted">Playback and search</p>
+          <ul class="rows">
+            <li><span class="rows__name mono">/play &lt;query_or_url&gt;</span><span class="rows__desc">Queue track, album, playlist, or search</span></li>
+            <li><span class="rows__name mono">/search &lt;query&gt;</span><span class="rows__desc">Pick from top 5 matches via menu</span></li>
+            <li><span class="rows__name mono">/pause</span><span class="rows__desc">Pause the active Songbird handle</span></li>
+            <li><span class="rows__name mono">/resume</span><span class="rows__desc">Resume the paused track</span></li>
+            <li><span class="rows__name mono">/stop</span><span class="rows__desc">Clear queue, stop audio, leave channel</span></li>
+          </ul>
+        </div>
+        <div class="cmd-col span-4">
+          <p class="t-label muted">Queue management</p>
+          <ul class="rows">
+            <li><span class="rows__name mono">/queue (page)</span><span class="rows__desc">List 10 tracks per page with settings</span></li>
+            <li><span class="rows__name mono">/nowplaying</span><span class="rows__desc">Show progress bar, artist, and album</span></li>
+            <li><span class="rows__name mono">/skip (count)</span><span class="rows__desc">Advance past one or more tracks</span></li>
+            <li><span class="rows__name mono">/loop &lt;off|track|queue&gt;</span><span class="rows__desc">Set guild repeat mode</span></li>
+            <li><span class="rows__name mono">/shuffle</span><span class="rows__desc">Randomize upcoming queue order</span></li>
+          </ul>
+        </div>
+        <div class="cmd-col span-4">
+          <p class="t-label muted">Voice and automation</p>
+          <ul class="rows">
+            <li><span class="rows__name mono">/remove &lt;position&gt;</span><span class="rows__desc">Drop one queued track by index</span></li>
+            <li><span class="rows__name mono">/clear</span><span class="rows__desc">Empty upcoming tracks while playing</span></li>
+            <li><span class="rows__name mono">/volume &lt;percent&gt;</span><span class="rows__desc">Adjust guild output from 0 to 150%</span></li>
+            <li><span class="rows__name mono">/radio (enabled)</span><span class="rows__desc">Toggle YouTube Music autoplay seeds</span></li>
+            <li><span class="rows__name mono">/leave</span><span class="rows__desc">Disconnect from the voice channel</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-cli-panel ui ui-cli">
+        <div class="cmd-cli-panel__bar mono">
+          <span>ytm-cord.exe · Windows CLI &amp; GuildState</span>
+          <span>crates/bot/src/{main,state}.rs</span>
+        </div>
+        <div class="grid cmd-cli-grid">
+          <div class="cmd-cli-item span-3">
+            <div class="cmd-cli-head">
+              <img class="ic ic-20 ic-ink" src="assets/icons/rust.svg" alt="" width="20" height="20" loading="lazy">
+              <p class="t-label mono">--setup</p>
+            </div>
+            <p class="t-small muted">Open the local browser wizard</p>
+          </div>
+          <div class="cmd-cli-item span-3">
+            <div class="cmd-cli-head">
+              <img class="ic ic-20" src="assets/icons/discord.svg" alt="" width="20" height="16" loading="lazy">
+              <p class="t-label mono">--background</p>
+            </div>
+            <p class="t-small muted">Run silently without a console window</p>
+          </div>
+          <div class="cmd-cli-item span-3">
+            <div class="cmd-cli-head">
+              <img class="ic ic-20" src="assets/icons/youtube.svg" alt="" width="20" height="14" loading="lazy">
+              <p class="t-label mono">--autostart-on</p>
+            </div>
+            <p class="t-small muted">Register Windows login startup</p>
+          </div>
+          <div class="cmd-cli-item span-3">
+            <div class="cmd-cli-head">
+              <img class="ic ic-20 ic-ink" src="assets/icons/github.svg" alt="" width="20" height="20" loading="lazy">
+              <p class="t-label mono">--autostart-off</p>
+            </div>
+            <p class="t-small muted">Remove Windows login startup</p>
+          </div>
+        </div>
+        <div class="cmd-cli-panel__state mono">
+          <span>GuildState</span>
+          <span>current: Option&lt;ActiveTrack&gt; · queue: VecDeque&lt;QueuedTrack&gt; · loop_mode: Off/Track/Queue · volume: 0..150% · autoplay_radio: bool</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: Questions & Upstream Credit -->
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 split-col">
+          <div>
+            <h2 id="faq-h">Questions and technical limits</h2>
+            <p class="t-lead">Anonymous playback scope, binary linking, and GPL-3.0 upstream credit.</p>
+          </div>
+          <div class="split-col__end">
+            <div class="faq-stack frame">
+              <img class="ic ic-24 ic-ink" src="assets/icons/rust.svg" alt="Rust" width="24" height="24" loading="lazy">
+              <img class="ic ic-24" src="assets/icons/discord.svg" alt="Discord" width="24" height="19" loading="lazy">
+              <img class="ic ic-24" src="assets/icons/youtube.svg" alt="YouTube" width="24" height="17" loading="lazy">
+              <img class="ic ic-24 ic-ink" src="assets/icons/github.svg" alt="GitHub" width="24" height="24" loading="lazy">
+            </div>
+            <a class="link" href="https://github.com/HemantKumar822/ytm-cord" target="_blank" rel="noopener noreferrer">View repository on GitHub</a>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item">
+            <h3>Does the Discord music bot need a Google account?</h3>
+            <p>No. Public songs, albums, playlists, and videos play anonymously through InnerTube. Music Premium-only and age-restricted items return a clear notice in v1.</p>
+          </div>
+          <div class="faq__item">
+            <h3>Why does the Windows bot binary need zero MSYS2 DLLs?</h3>
+            <p>Release builds statically link libopus, libgcc, and winpthread into <span class="mono">ytm-cord-windows-x86_64.exe</span>, so the binary runs standalone on Windows 10 and 11.</p>
+          </div>
+          <div class="faq__item">
+            <h3>Which Discord Gateway intents does the bot require?</h3>
+            <p>Only non-privileged <span class="mono">Guilds</span> and <span class="mono">Guild Voice States</span> intents are needed. Message content intent stays disabled.</p>
+          </div>
+          <div class="faq__item">
+            <h3>Does playback skip non-music segments automatically?</h3>
+            <p>Yes. When <span class="mono">SPONSORBLOCK_ENABLED=true</span>, the bot fetches SponsorBlock skip segments and advances the Rust decoder past intros and sponsors.</p>
+          </div>
+          <div class="faq__item">
+            <h3>How does ytm-cord credit YouTube Music upstream ytm-rs?</h3>
+            <p><span class="mono">crates/ytm-engine</span> is adapted from <span class="mono">grapedjuice/ytm-rs</span> under <span class="mono">GPL-3.0-only</span>, retaining its InnerTube resolver, parallel range buffer, and audio decoders.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing ground-surface" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head section-head--split">
+        <h2 id="close-h">Stream YouTube Music directly in Discord</h2>
+        <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">ytm-cord</p>
+    </div>
+
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>ytm-cord</a>
+          <p class="footer__lede">Headless Rust Discord music bot powered by ytm-engine and Songbird.</p>
+        </div>
+        <div class="footer__col span-2">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="#simulator">Simulator</a></li>
+            <li><a href="#setup">Setup</a></li>
+            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#commands">Commands</a></li>
+          </ul>
+        </div>
+        <div class="footer__col span-2">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="https://github.com/HemantKumar822/ytm-cord" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+            <li><a href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/HemantKumar822/ytm-cord/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Credits</a></li>
+            <li><a href="#faq">Questions</a></li>
+          </ul>
+        </div>
+        <div class="footer__col span-2">
+          <h3>Upstream</h3>
+          <ul>
+            <li><a href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">ytm-rs</a></li>
+            <li><a href="https://github.com/serenity-rs/songbird" target="_blank" rel="noopener noreferrer">Songbird</a></li>
+            <li><a href="https://github.com/serenity-rs/poise" target="_blank" rel="noopener noreferrer">Poise</a></li>
+            <li><a href="https://sponsor.ajay.app/" target="_blank" rel="noopener noreferrer">SponsorBlock</a></li>
+          </ul>
+        </div>
+        <div class="footer__col span-2">
+          <h3>License</h3>
+          <ul>
+            <li><a href="https://github.com/HemantKumar822/ytm-cord/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0-only</a></li>
+            <li><a href="https://github.com/HemantKumar822/ytm-cord/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub CI</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 ytm-cord · GPL-3.0-only</span>
+        <span>YouTube Music engine adapted from <a class="link" href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">grapedjuice/ytm-rs</a>. Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
