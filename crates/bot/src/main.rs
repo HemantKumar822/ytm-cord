@@ -1,9 +1,11 @@
 //! `ytm-cord` — Headless Discord music bot entrypoint.
 
 pub mod audio_bridge;
+pub mod autostart;
 pub mod commands;
 pub mod config;
 pub mod player;
+pub mod setup;
 pub mod state;
 
 use std::sync::Arc;
@@ -17,19 +19,108 @@ use crate::state::BotData;
 
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().ok();
+    let action = match parse_cli_args(std::env::args()) {
+        Ok(action) => action,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            eprintln!();
+            print_usage();
+            std::process::exit(2);
+        }
+    };
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,ytm_cord=debug")),
-        )
-        .init();
+    match action {
+        CliAction::Help => {
+            print_usage();
+            return;
+        }
+        CliAction::Version => {
+            println!("ytm-cord {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        CliAction::AutostartOn => {
+            if let Err(err) = autostart::enable() {
+                eprintln!("Error: {err:#}");
+                std::process::exit(1);
+            }
+            println!(
+                "Enabled Windows login auto-start (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run -> ytm-cord)."
+            );
+            return;
+        }
+        CliAction::AutostartOff => {
+            if let Err(err) = autostart::disable() {
+                eprintln!("Error: {err:#}");
+                std::process::exit(1);
+            }
+            println!("Disabled Windows login auto-start for ytm-cord.");
+            return;
+        }
+        CliAction::Run {
+            force_setup,
+            background,
+        } => {
+            config::load_dotenv();
+            init_logging(background);
 
-    if let Err(err) = run().await {
-        tracing::error!("fatal startup error: {err:#}");
-        std::process::exit(1);
+            if force_setup || config::needs_setup() {
+                if let Err(err) = setup::run_setup_wizard().await {
+                    tracing::error!("setup wizard failed: {err:#}");
+                    std::process::exit(1);
+                }
+                config::load_dotenv_override();
+            }
+
+            if let Err(err) = run().await {
+                tracing::error!("fatal startup error: {err:#}");
+                std::process::exit(1);
+            }
+        }
     }
+}
+
+fn init_logging(background: bool) {
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,ytm_cord=debug"));
+
+    if background {
+        autostart::hide_console_for_background();
+        let log_path = config::resolve_log_path();
+        if let Some(parent) = log_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)
+        {
+            tracing_subscriber::fmt()
+                .with_env_filter(filter)
+                .with_ansi(false)
+                .with_writer(std::sync::Mutex::new(file))
+                .init();
+            tracing::info!(log = %log_path.display(), "started ytm-cord in background mode");
+            return;
+        }
+    }
+
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+}
+
+fn print_usage() {
+    println!(
+        "ytm-cord {} — Lightweight headless Discord music bot\n\n\
+         USAGE:\n\
+         \x20 ytm-cord [FLAGS]\n\n\
+         FLAGS:\n\
+         \x20 --setup           Launch the browser setup wizard to configure .env\n\
+         \x20 --autostart-on    Enable silent background auto-start on Windows login\n\
+         \x20 --autostart-off   Disable Windows login auto-start\n\
+         \x20 --background      Detach console and write logs to ytm-cord.log\n\
+         \x20 -h, --help        Print help information\n\
+         \x20 -V, --version     Print version information",
+        env!("CARGO_PKG_VERSION")
+    );
 }
 
 async fn run() -> anyhow::Result<()> {
@@ -153,5 +244,109 @@ async fn on_error(error: poise::FrameworkError<'_, Arc<BotData>, commands::Error
                 tracing::error!("poise error handler failed: {err:?}");
             }
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CliAction {
+    Run { force_setup: bool, background: bool },
+    AutostartOn,
+    AutostartOff,
+    Help,
+    Version,
+}
+
+fn parse_cli_args<I, S>(args: I) -> anyhow::Result<CliAction>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut force_setup = false;
+    let mut background = false;
+    let mut autostart_on = false;
+    let mut autostart_off = false;
+
+    for raw in args.into_iter().skip(1) {
+        match raw.as_ref() {
+            "-h" | "--help" => return Ok(CliAction::Help),
+            "-V" | "--version" => return Ok(CliAction::Version),
+            "--setup" => force_setup = true,
+            "--background" => background = true,
+            "--autostart-on" => autostart_on = true,
+            "--autostart-off" => autostart_off = true,
+            other => anyhow::bail!("unknown option '{other}'; run with --help for usage"),
+        }
+    }
+
+    if autostart_on && autostart_off {
+        anyhow::bail!("--autostart-on and --autostart-off cannot be used together");
+    }
+    if autostart_on {
+        return Ok(CliAction::AutostartOn);
+    }
+    if autostart_off {
+        return Ok(CliAction::AutostartOff);
+    }
+
+    Ok(CliAction::Run {
+        force_setup,
+        background,
+    })
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+
+    #[test]
+    fn parses_default_run_and_flags() {
+        assert_eq!(
+            parse_cli_args(["ytm-cord"]).unwrap(),
+            CliAction::Run {
+                force_setup: false,
+                background: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--setup"]).unwrap(),
+            CliAction::Run {
+                force_setup: true,
+                background: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--background"]).unwrap(),
+            CliAction::Run {
+                force_setup: false,
+                background: true,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--autostart-on"]).unwrap(),
+            CliAction::AutostartOn
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--autostart-off"]).unwrap(),
+            CliAction::AutostartOff
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--help"]).unwrap(),
+            CliAction::Help
+        );
+        assert_eq!(parse_cli_args(["ytm-cord", "-h"]).unwrap(), CliAction::Help);
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--version"]).unwrap(),
+            CliAction::Version
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "-V"]).unwrap(),
+            CliAction::Version
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_cli_flags() {
+        let err = parse_cli_args(["ytm-cord", "--bogus"]).unwrap_err();
+        assert!(err.to_string().contains("--bogus"));
     }
 }
