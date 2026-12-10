@@ -127,7 +127,7 @@ jobs:
             $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           }
           $tag = "${{ inputs.tag || github.ref_name }}"
-          $ver = if ($tag -match '^v(.+)$') { $Matches[1] } else { "0.2.1" }
+          $ver = if ($tag -match '^v(.+)$') { $Matches[1] } else { "0.2.2" }
           & $iscc "/DAppVersion=$ver" "/DBinDir=..\target\x86_64-pc-windows-gnu\release" "installer\ytm-cord.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "installer\Output\ytm-cord-setup-x86_64.exe" "dist/ytm-cord-setup-x86_64.exe"

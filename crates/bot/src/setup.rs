@@ -572,10 +572,45 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 fn open_browser(url: &str) -> anyhow::Result<()> {
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/c", "start", "", url])
-            .spawn()
-            .context("failed to spawn cmd /c start")?;
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+
+        #[link(name = "shell32")]
+        unsafe extern "system" {
+            fn ShellExecuteW(
+                hwnd: *const std::ffi::c_void,
+                lp_operation: *const u16,
+                lp_file: *const u16,
+                lp_parameters: *const u16,
+                lp_directory: *const u16,
+                n_show_cmd: i32,
+            ) -> isize;
+        }
+
+        fn to_wide_z(s: &str) -> Vec<u16> {
+            OsStr::new(s)
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        }
+
+        let op = to_wide_z("open");
+        let target = to_wide_z(url);
+        // Invoke ShellExecuteW directly so `&` in OAuth2 query strings is never split by cmd.exe.
+        let rc = unsafe {
+            ShellExecuteW(
+                std::ptr::null(),
+                op.as_ptr(),
+                target.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                1,
+            )
+        };
+        anyhow::ensure!(
+            rc > 32,
+            "ShellExecuteW failed to open URL or path (code {rc})"
+        );
         Ok(())
     }
 

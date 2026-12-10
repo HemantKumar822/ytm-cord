@@ -131,7 +131,7 @@ Run `ytm-cord --help` to see all supported flags:
 | `--background` | Start silently in the Windows system tray (detaching any console) and write logs to `ytm-cord.log`. |
 | `--cli` | Run in terminal/CLI mode without the desktop system tray or native setup window. |
 | `-h`, `--help` | Print help information and exit. |
-| `-V`, `--version` | Print version information (`ytm-cord 0.2.1`) and exit. |
+| `-V`, `--version` | Print version information (`ytm-cord 0.2.2`) and exit. |
 
 ### Environment Variables (`.env`)
 
