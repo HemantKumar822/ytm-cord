@@ -1,6 +1,7 @@
 <div align="center">
+  <img src="assets/icon/icon.png" alt="ytm-cord logo" width="88">
   <h1>ytm-cord</h1>
-  <p><strong>A headless Discord music bot in Rust powered by YouTube Music and Songbird with DAVE E2EE.</strong></p>
+  <p><strong>A native Windows tray &amp; headless Rust Discord music bot powered by YouTube Music and Songbird with DAVE E2EE.</strong></p>
 
   <p>
     <a href="https://hemantkumar822.github.io/ytm-cord/"><strong>Website</strong></a> ·
@@ -49,26 +50,27 @@
 
 No coding or Rust toolchain required. Pre-built binaries for Windows, Linux, and macOS are published on [GitHub Releases](https://github.com/HemantKumar822/ytm-cord/releases/latest).
 
-| Platform | Binary | Notes |
+| Platform | Download | Notes |
 | :--- | :--- | :--- |
-| Windows (x86_64) | `ytm-cord-windows-x86_64.exe` | Standalone binary with `libopus` statically linked (no MSYS2 or extra DLLs needed) |
-| Linux (x86_64) | `ytm-cord-linux-x86_64` | Requires `libopus` installed on the host (`libopus0` / `libopus-dev`) |
-| macOS (Apple Silicon) | `ytm-cord-macos-arm64` | Requires `opus` installed via Homebrew (`brew install opus`) |
+| Windows Installer (Recommended) | `ytm-cord-setup-x86_64.exe` | Inno Setup wizard bundling `ytm-cord.exe` + `WebView2Loader.dll`, Start Menu shortcut, optional auto-start, uninstaller |
+| Windows Portable (x86_64) | `ytm-cord-windows-x86_64.zip` | Extract-and-run portable archive (`ytm-cord.exe` + `WebView2Loader.dll`; `libopus` statically linked, no MSYS2 needed) |
+| Linux (x86_64) | `ytm-cord-linux-x86_64` | Headless CLI binary (requires `libopus` on the host: `libopus0` / `libopus-dev`) |
+| macOS (Apple Silicon) | `ytm-cord-macos-arm64` | Headless CLI binary (requires `opus` via Homebrew: `brew install opus`) |
 
-### 1. Download the executable
+### 1. Run the Windows Installer
 
-Download `ytm-cord-windows-x86_64.exe` (or the binary for your OS) from the [latest release](https://github.com/HemantKumar822/ytm-cord/releases/latest) and place it in a folder of your choice.
+Download and run **`ytm-cord-setup-x86_64.exe`** from the [latest release](https://github.com/HemantKumar822/ytm-cord/releases/latest). The installer sets up `ytm-cord` cleanly per-user (no admin prompt required), optionally enables Windows login auto-start, and launches the app with zero console window.
 
-### 2. Double-click to run the setup wizard
+### 2. Configure & Invite in the Native Control Window
 
-When `ytm-cord` starts without a configured `DISCORD_TOKEN` (missing, blank, or still set to `your_discord_bot_token_here`), it starts a local setup server on `http://127.0.0.1:<port>/` and opens the wizard in your default browser:
+When `ytm-cord` starts without a configured `DISCORD_TOKEN` (missing, blank, or still set to `your_discord_bot_token_here`), it opens a native **Control & Setup** desktop window (and places the `ytm-cord` icon in your Windows System Tray):
 
-1. Follow the on-screen 3-step guide to create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and copy your Bot Token.
-2. Paste your `DISCORD_TOKEN` (plus optional `DISCORD_GUILD_ID` and SponsorBlock preference) and optionally check **Start ytm-cord automatically when Windows logs in (silent background)**.
-3. Click **Verify & Save**. The wizard checks your token against Discord, writes `.env` next to the executable, and generates your **Invite Bot to Server** link.
-4. Invite the bot to your Discord server, then click **Start Bot** to close the setup server and launch the bot in the same process.
+1. Follow the interactive **Walkthrough & Invite** tab to create an app in the [Discord Developer Portal](https://discord.com/developers/applications) and copy your Bot Token.
+2. Paste your `DISCORD_TOKEN` and click **Verify & Save**. `ytm-cord` checks the token against Discord, writes `.env` next to the executable, and builds your **Invite Bot to Server** link.
+3. Click **Invite Bot to Server**, then click **Start Bot & Minimize to Tray**.
+4. Right-click the `ytm-cord` icon in the **Windows System Tray** anytime to check connection status, open **Setup & Settings** (adjust volume, idle timeout, SponsorBlock, dev guild ID, auto-start), invite the bot, open `ytm-cord.log`, restart, or quit.
 
-If Windows auto-start is enabled, `ytm-cord` registers `"<exe_path>" --background` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, so it starts silently in the background when Windows signs in and stays ready for `/play`.
+*(On Linux/macOS—or when running with `--cli`—`ytm-cord` falls back to a local `127.0.0.1` setup wizard in your browser.)*
 
 ### 3. Play audio in Discord
 
@@ -87,7 +89,7 @@ Join a voice channel in your server and run `/play <song name or YouTube URL>`.
 | **Search & Link Parsing** | Handles song searches, interactive top-5 picking (`/search`), YouTube / YouTube Music watch URLs, `youtu.be` links, albums, playlists, shorts, live links, and `@handle` URLs. |
 | **SponsorBlock Skipping** | Skips crowdsourced non-music segments (intros, sponsors, talking, skits) on music videos when `SPONSORBLOCK_ENABLED=true`. |
 | **Queue & Autoplay Radio** | Includes `/radio` autoplay when the queue ends, `/loop` (`off`, `track`, `queue`), `/shuffle`, `/skip [count]`, `/remove`, `/clear`, `/volume` (`0–150%`), and configurable idle disconnect. |
-| **First-Run Wizard & Auto-Start** | Built-in local browser setup wizard (`--setup`) and optional Windows background auto-start (`--autostart-on`, `--background`). |
+| **Desktop Tray & Native Control Window** | Windows release builds run with zero console window (`windows_subsystem = "windows"`), live in the System Tray (`tray-icon`), and provide a native `tao`/`wry` Setup & Settings window (`--setup`, `--autostart-on`). |
 
 ---
 
@@ -123,12 +125,13 @@ Run `ytm-cord --help` to see all supported flags:
 
 | Flag | Behavior |
 | :--- | :--- |
-| `--setup` | Launch the local browser setup wizard (`http://127.0.0.1:<port>/`) to configure or update `.env`. |
+| `--setup` | Open the native Control & Setup window (or local `127.0.0.1` setup wizard in `--cli` / Unix mode) to configure or update `.env`. |
 | `--autostart-on` | Register silent background auto-start on Windows login (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` -> `ytm-cord` = `"<exe_path>" --background` via `reg.exe`). |
 | `--autostart-off` | Remove the `ytm-cord` auto-start entry from Windows login. |
-| `--background` | Detach the Windows console window (`FreeConsole` FFI) and append logs to `ytm-cord.log` in `YTM_DATA_DIR` (or next to the executable / current working directory). |
+| `--background` | Start silently in the Windows system tray (detaching any console) and write logs to `ytm-cord.log`. |
+| `--cli` | Run in terminal/CLI mode without the desktop system tray or native setup window. |
 | `-h`, `--help` | Print help information and exit. |
-| `-V`, `--version` | Print version information (`ytm-cord 0.1.0`) and exit. |
+| `-V`, `--version` | Print version information (`ytm-cord 0.2.0`) and exit. |
 
 ### Environment Variables (`.env`)
 
@@ -198,7 +201,8 @@ Discord User (/play, /skip, /queue, ...)
 ### Workspace Layout
 
 - `crates/ytm-engine` — Headless YouTube Music search, InnerTube resolution, URL parser, parallel range downloader, SponsorBlock client, and Opus/HLS/MP4 audio decoders.
-- `crates/bot` — Discord bot binary (`ytm-cord`) with `serenity`, `poise`, `songbird`, browser setup wizard (`setup.rs` + `setup.html`), and Windows auto-start (`autostart.rs`).
+- `crates/bot` — Discord bot binary (`ytm-cord`) with `serenity`, `poise`, `songbird`, native Windows tray & setup window (`desktop_app.rs`, `setup.rs`, `setup.html`), and Windows auto-start (`autostart.rs`).
+- `installer/ytm-cord.iss` — Inno Setup script producing `ytm-cord-setup-x86_64.exe` with embedded `assets/icon/icon.ico`.
 
 ---
 
@@ -263,7 +267,7 @@ cargo build --release -p ytm-cord
 ## Security and Privacy
 
 - **Credentials stay local:** `.env` (and `.env.*`, `ytmapi.json`, `*.log`, `*.pem`, `*.key`, `*.secret`) are excluded in `.gitignore`. Repository CI includes a `secret-hygiene` job to catch accidental token or local-path commits.
-- **Loopback-only setup server:** The first-run setup wizard binds exclusively to `127.0.0.1:0` and validates your token directly against `https://discord.com/api/v10/applications/@me`.
+- **Native Windows Setup IPC (plus loopback fallback):** On Windows, the Setup & Settings window communicates directly with the local Rust process via `wry` IPC (no HTTP port opened) and validates your token directly against `https://discord.com/api/v10/applications/@me`. In CLI/Unix mode, the fallback setup server binds strictly to `127.0.0.1:0`.
 - **Anonymous YouTube Music playback (v1):** `ytm-cord` plays public songs, albums, playlists, and videos anonymously without signing into a Google account. YouTube Music Premium-only, age-restricted, and private tracks are unsupported in v1 and report an error message when encountered.
 - **Unofficial API notice:** `ytm-cord` uses YouTube Music's unofficial InnerTube API; upstream YouTube changes may affect search or stream resolution.
 

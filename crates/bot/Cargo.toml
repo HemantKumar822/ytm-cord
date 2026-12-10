@@ -29,3 +29,12 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
 ytm-engine = { path = "../ytm-engine" }
+
+[target.'cfg(windows)'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+tao = "0.37"
+tray-icon = "0.26"
+wry = "0.57"
+
+[build-dependencies]
+winresource = "0.1"

@@ -34,8 +34,37 @@ pub struct VerifyRequest {
     pub sponsorblock: bool,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct SaveSettingsRequest {
+    pub token: String,
+    #[serde(default)]
+    pub guild_id: Option<String>,
+    #[serde(default = "default_volume")]
+    pub default_volume_percent: u16,
+    #[serde(default = "default_idle_secs")]
+    pub idle_timeout_secs: u64,
+    #[serde(default = "default_true")]
+    pub sponsorblock: bool,
+    #[serde(default)]
+    pub ytm_data_dir: Option<String>,
+    #[serde(default)]
+    pub rust_log: Option<String>,
+    #[serde(default)]
+    pub autostart: bool,
+    #[serde(default = "default_true")]
+    pub include_embeds: bool,
+}
+
 fn default_true() -> bool {
     true
+}
+
+fn default_volume() -> u16 {
+    100
+}
+
+fn default_idle_secs() -> u64 {
+    300
 }
 
 #[derive(Debug, Serialize)]
@@ -89,10 +118,96 @@ struct ParsedRequest {
 
 /// Build the Discord OAuth2 bot + slash-commands invite URL for `app_id`.
 pub fn build_invite_url(app_id: &str) -> String {
+    build_invite_url_with_perms(app_id, false)
+}
+
+/// Build the Discord OAuth2 invite URL with base (`3147776`) or rich-embed (`3165184`) permissions.
+pub fn build_invite_url_with_perms(app_id: &str, include_embeds: bool) -> String {
+    let perms = if include_embeds { 3_165_184 } else { 3_147_776 };
     format!(
-        "https://discord.com/oauth2/authorize?client_id={}&permissions=3147776&integration_type=0&scope=bot+applications.commands",
+        "https://discord.com/oauth2/authorize?client_id={}&permissions={perms}&integration_type=0&scope=bot+applications.commands",
         app_id.trim()
     )
+}
+
+/// Open an external URL or local file path in the system default handler.
+pub fn open_external_url(url_or_path: &str) -> anyhow::Result<()> {
+    open_browser(url_or_path)
+}
+
+/// Validate a Discord bot token against Discord REST, write full `.env` settings, and update auto-start.
+pub async fn verify_and_save_settings(
+    client: &reqwest::Client,
+    api_base: &str,
+    req: &SaveSettingsRequest,
+) -> VerifyResponse {
+    let env_contents = match config::format_full_env_file(&config::FullEnvInput {
+        token: &req.token,
+        guild_id: req.guild_id.as_deref(),
+        default_volume_percent: req.default_volume_percent,
+        idle_timeout_secs: req.idle_timeout_secs,
+        sponsorblock_enabled: req.sponsorblock,
+        ytm_data_dir: req.ytm_data_dir.as_deref(),
+        rust_log: req.rust_log.as_deref(),
+    }) {
+        Ok(contents) => contents,
+        Err(err) => {
+            return VerifyResponse {
+                ok: false,
+                bot_name: None,
+                invite_url: None,
+                error: Some(err.to_string()),
+                env_path: None,
+                autostart_warning: None,
+            };
+        }
+    };
+
+    let verified = match verify_discord_token_with_base(client, api_base, &req.token).await {
+        Ok(app) => app,
+        Err(err) => {
+            return VerifyResponse {
+                ok: false,
+                bot_name: None,
+                invite_url: None,
+                error: Some(err.to_string()),
+                env_path: None,
+                autostart_warning: None,
+            };
+        }
+    };
+
+    let written_path = match config::write_env_file(&env_contents) {
+        Ok(path) => path,
+        Err(err) => {
+            return VerifyResponse {
+                ok: false,
+                bot_name: None,
+                invite_url: None,
+                error: Some(err.to_string()),
+                env_path: None,
+                autostart_warning: None,
+            };
+        }
+    };
+
+    let _ = config::load_dotenv_override();
+
+    let autostart_warning = if req.autostart {
+        autostart::enable().err().map(|e| e.to_string())
+    } else {
+        autostart::disable().err().map(|e| e.to_string())
+    };
+
+    let invite_url = build_invite_url_with_perms(&verified.id, req.include_embeds);
+    VerifyResponse {
+        ok: true,
+        bot_name: Some(verified.bot_name),
+        invite_url: Some(invite_url),
+        error: None,
+        env_path: Some(written_path.display().to_string()),
+        autostart_warning,
+    }
 }
 
 /// Validate a Discord bot token against `{api_base}/applications/@me`.
@@ -587,7 +702,7 @@ mod tests {
             .text()
             .await
             .unwrap();
-        assert!(html.contains("ytm-cord First-Run Setup"));
+        assert!(html.contains("ytm-cord — Control &amp; Setup"));
 
         let verify_res: serde_json::Value = client
             .post(format!("http://{wizard_addr}/api/verify"))

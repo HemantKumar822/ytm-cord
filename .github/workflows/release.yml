@@ -95,14 +95,44 @@ jobs:
             shasum -a 256 "${{ matrix.asset_name }}" > "${{ matrix.asset_name }}.sha256"
           fi
 
-      - name: Package binary and SHA256 checksum (Windows)
+      - name: Package binary, Windows installer, and SHA256 checksums (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "${{ matrix.bin_path }}" "dist/${{ matrix.asset_name }}"
-          $hash = (Get-FileHash -Algorithm SHA256 "dist/${{ matrix.asset_name }}").Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText("$PWD/dist/${{ matrix.asset_name }}.sha256", "$hash  ${{ matrix.asset_name }}`n")
+          $winReleaseDir = "target/x86_64-pc-windows-gnu/release"
+          $loaderDll = Get-ChildItem -Path "$winReleaseDir/build" -Filter "WebView2Loader.dll" -Recurse |
+            Where-Object { $_.Directory.Name -eq "x64" } |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $loaderDll) {
+            throw "WebView2Loader.dll (x64) not found under $winReleaseDir/build"
+          }
+          Copy-Item $loaderDll "$winReleaseDir/WebView2Loader.dll" -Force
+
+          $portableDir = "dist/portable-win"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          Copy-Item "${{ matrix.bin_path }}" "$portableDir/ytm-cord.exe"
+          Copy-Item $loaderDll "$portableDir/WebView2Loader.dll"
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "dist/ytm-cord-windows-x86_64.zip" -Force
+          Remove-Item -Recurse -Force $portableDir
+          $zipHash = (Get-FileHash -Algorithm SHA256 "dist/ytm-cord-windows-x86_64.zip").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$PWD/dist/ytm-cord-windows-x86_64.zip.sha256", "$zipHash  ytm-cord-windows-x86_64.zip`n")
+
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc -and (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          $ver = if ($tag -match '^v(.+)$') { $Matches[1] } else { "0.2.0" }
+          & $iscc "/DAppVersion=$ver" "/DBinDir=..\target\x86_64-pc-windows-gnu\release" "installer\ytm-cord.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "installer\Output\ytm-cord-setup-x86_64.exe" "dist/ytm-cord-setup-x86_64.exe"
+          $setupHash = (Get-FileHash -Algorithm SHA256 "dist/ytm-cord-setup-x86_64.exe").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$PWD/dist/ytm-cord-setup-x86_64.exe.sha256", "$setupHash  ytm-cord-setup-x86_64.exe`n")
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

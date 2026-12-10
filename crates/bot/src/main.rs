@@ -1,9 +1,13 @@
-//! `ytm-cord` — Headless Discord music bot entrypoint.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+//! `ytm-cord` — Discord music bot powered by `ytm-engine` and `songbird`.
 
 pub mod audio_bridge;
 pub mod autostart;
 pub mod commands;
 pub mod config;
+#[cfg(windows)]
+pub mod desktop_app;
 pub mod player;
 pub mod setup;
 pub mod state;
@@ -12,13 +16,26 @@ use std::sync::Arc;
 
 use serenity::all::{ClientBuilder, GatewayIntents};
 use songbird::{SerenityInit, Songbird};
+use tokio::sync::oneshot;
 use tracing_subscriber::EnvFilter;
 
 use crate::config::BotConfig;
 use crate::state::BotData;
 
-#[tokio::main]
-async fn main() {
+/// Live runtime status reported to the desktop tray / setup UI.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RuntimeStatus {
+    NeedsSetup,
+    Connecting,
+    Online {
+        bot_name: String,
+        app_id: String,
+        guild_count: usize,
+    },
+    Error(String),
+}
+
+fn main() {
     let action = match parse_cli_args(std::env::args()) {
         Ok(action) => action,
         Err(err) => {
@@ -32,11 +49,9 @@ async fn main() {
     match action {
         CliAction::Help => {
             print_usage();
-            return;
         }
         CliAction::Version => {
             println!("ytm-cord {}", env!("CARGO_PKG_VERSION"));
-            return;
         }
         CliAction::AutostartOn => {
             if let Err(err) = autostart::enable() {
@@ -46,7 +61,6 @@ async fn main() {
             println!(
                 "Enabled Windows login auto-start (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run -> ytm-cord)."
             );
-            return;
         }
         CliAction::AutostartOff => {
             if let Err(err) = autostart::disable() {
@@ -54,37 +68,60 @@ async fn main() {
                 std::process::exit(1);
             }
             println!("Disabled Windows login auto-start for ytm-cord.");
-            return;
         }
         CliAction::Run {
             force_setup,
             background,
+            cli_mode,
         } => {
             config::load_dotenv();
-            init_logging(background);
 
-            if force_setup || config::needs_setup() {
-                if let Err(err) = setup::run_setup_wizard().await {
-                    tracing::error!("setup wizard failed: {err:#}");
+            #[cfg(windows)]
+            if !cli_mode {
+                init_logging(true);
+                if let Err(err) = desktop_app::run_desktop_tray(force_setup, background) {
+                    tracing::error!("desktop tray app failed: {err:#}");
                     std::process::exit(1);
                 }
-                config::load_dotenv_override();
+                return;
             }
 
-            if let Err(err) = run().await {
-                tracing::error!("fatal startup error: {err:#}");
-                std::process::exit(1);
-            }
+            let _ = cli_mode;
+            init_logging(background);
+            let rt = match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(err) => {
+                    tracing::error!("failed to build tokio runtime: {err:#}");
+                    std::process::exit(1);
+                }
+            };
+
+            rt.block_on(async move {
+                if force_setup || config::needs_setup() {
+                    if let Err(err) = setup::run_setup_wizard().await {
+                        tracing::error!("setup wizard failed: {err:#}");
+                        std::process::exit(1);
+                    }
+                    config::load_dotenv_override();
+                }
+
+                if let Err(err) = run_cli().await {
+                    tracing::error!("fatal startup error: {err:#}");
+                    std::process::exit(1);
+                }
+            });
         }
     }
 }
 
-fn init_logging(background: bool) {
+fn init_logging(to_file: bool) {
     let filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,ytm_cord=debug"));
 
-    if background {
-        autostart::hide_console_for_background();
+    if to_file {
         let log_path = config::resolve_log_path();
         if let Some(parent) = log_path.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -99,7 +136,7 @@ fn init_logging(background: bool) {
                 .with_ansi(false)
                 .with_writer(std::sync::Mutex::new(file))
                 .init();
-            tracing::info!(log = %log_path.display(), "started ytm-cord in background mode");
+            tracing::info!(log = %log_path.display(), "initialized ytm-cord file logging");
             return;
         }
     }
@@ -109,22 +146,43 @@ fn init_logging(background: bool) {
 
 fn print_usage() {
     println!(
-        "ytm-cord {} — Lightweight headless Discord music bot\n\n\
+        "ytm-cord {} — Lightweight Discord music bot powered by ytm-engine and Songbird\n\n\
          USAGE:\n\
          \x20 ytm-cord [FLAGS]\n\n\
          FLAGS:\n\
-         \x20 --setup           Launch the browser setup wizard to configure .env\n\
+         \x20 --setup           Open the Setup & Settings window (or browser wizard in CLI mode)\n\
          \x20 --autostart-on    Enable silent background auto-start on Windows login\n\
          \x20 --autostart-off   Disable Windows login auto-start\n\
-         \x20 --background      Detach console and write logs to ytm-cord.log\n\
+         \x20 --background      Start silently in the system tray and log to ytm-cord.log\n\
+         \x20 --cli             Run in terminal/CLI mode without desktop tray UI\n\
          \x20 -h, --help        Print help information\n\
          \x20 -V, --version     Print version information",
         env!("CARGO_PKG_VERSION")
     );
 }
 
-async fn run() -> anyhow::Result<()> {
+async fn run_cli() -> anyhow::Result<()> {
     let config = BotConfig::from_env()?;
+    let (shutdown_tx, shutdown_rx) = oneshot::channel();
+
+    tokio::spawn(async move {
+        if let Err(err) = tokio::signal::ctrl_c().await {
+            tracing::warn!("failed to listen for Ctrl+C: {err}");
+        } else {
+            tracing::info!("Ctrl+C received; shutting down gracefully");
+        }
+        let _ = shutdown_tx.send(());
+    });
+
+    run_with_control(config, shutdown_rx, |_| {}).await
+}
+
+/// Start the Discord gateway client and run until `shutdown_rx` fires or the client exits.
+pub async fn run_with_control(
+    config: BotConfig,
+    mut shutdown_rx: oneshot::Receiver<()>,
+    on_status: impl Fn(RuntimeStatus) + Send + Sync + 'static,
+) -> anyhow::Result<()> {
     let token = config.discord_token.clone();
     let dev_guild_id = config.guild_id;
 
@@ -133,6 +191,7 @@ async fn run() -> anyhow::Result<()> {
 
     let songbird = Songbird::serenity();
     let shutdown_songbird = songbird.clone();
+    let status_cb = Arc::new(on_status);
 
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
@@ -142,9 +201,11 @@ async fn run() -> anyhow::Result<()> {
         })
         .setup(move |ctx, ready, framework| {
             let data = data.clone();
+            let status_cb = status_cb.clone();
             Box::pin(async move {
                 tracing::info!(
                     user = %ready.user.name,
+                    guilds = ready.guilds.len(),
                     engine = ytm_engine::engine_name(),
                     "connected to Discord gateway"
                 );
@@ -160,6 +221,11 @@ async fn run() -> anyhow::Result<()> {
                     poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                     tracing::info!("registered slash commands globally");
                 }
+                status_cb(RuntimeStatus::Online {
+                    bot_name: ready.user.name.clone(),
+                    app_id: ready.application.id.to_string(),
+                    guild_count: ready.guilds.len(),
+                });
                 Ok(data)
             })
         })
@@ -182,13 +248,8 @@ async fn run() -> anyhow::Result<()> {
                 Err(err) => return Err(anyhow::anyhow!("Discord client task panicked: {err}")),
             }
         }
-        sig = tokio::signal::ctrl_c() => {
-            if let Err(err) = sig {
-                tracing::warn!("failed to listen for Ctrl+C: {err}");
-            } else {
-                tracing::info!("Ctrl+C received; shutting down gracefully");
-            }
-
+        _ = &mut shutdown_rx => {
+            tracing::info!("shutdown signal received; closing active voice calls");
             cleanup_active_calls(&shutdown_data, &shutdown_songbird).await;
             shard_manager.shutdown_all().await;
 
@@ -249,7 +310,11 @@ async fn on_error(error: poise::FrameworkError<'_, Arc<BotData>, commands::Error
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CliAction {
-    Run { force_setup: bool, background: bool },
+    Run {
+        force_setup: bool,
+        background: bool,
+        cli_mode: bool,
+    },
     AutostartOn,
     AutostartOff,
     Help,
@@ -263,6 +328,7 @@ where
 {
     let mut force_setup = false;
     let mut background = false;
+    let mut cli_mode = false;
     let mut autostart_on = false;
     let mut autostart_off = false;
 
@@ -272,6 +338,7 @@ where
             "-V" | "--version" => return Ok(CliAction::Version),
             "--setup" => force_setup = true,
             "--background" => background = true,
+            "--cli" => cli_mode = true,
             "--autostart-on" => autostart_on = true,
             "--autostart-off" => autostart_off = true,
             other => anyhow::bail!("unknown option '{other}'; run with --help for usage"),
@@ -291,6 +358,7 @@ where
     Ok(CliAction::Run {
         force_setup,
         background,
+        cli_mode,
     })
 }
 
@@ -305,6 +373,7 @@ mod cli_tests {
             CliAction::Run {
                 force_setup: false,
                 background: false,
+                cli_mode: false,
             }
         );
         assert_eq!(
@@ -312,6 +381,7 @@ mod cli_tests {
             CliAction::Run {
                 force_setup: true,
                 background: false,
+                cli_mode: false,
             }
         );
         assert_eq!(
@@ -319,6 +389,15 @@ mod cli_tests {
             CliAction::Run {
                 force_setup: false,
                 background: true,
+                cli_mode: false,
+            }
+        );
+        assert_eq!(
+            parse_cli_args(["ytm-cord", "--cli"]).unwrap(),
+            CliAction::Run {
+                force_setup: false,
+                background: false,
+                cli_mode: true,
             }
         );
         assert_eq!(

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ytm-cord — Retro Pixel Discord Music Bot for YouTube Music</title>
-<meta name="description" content="Stream YouTube Music tracks, albums, and playlists straight into Discord voice channels. Rust-native, zero Electron, built-in setup wizard, and DAVE E2EE.">
+<title>ytm-cord — Native Discord Music Bot for YouTube Music</title>
+<meta name="description" content="Windows installer, system tray icon, native setup window, and Rust-powered YouTube Music streaming in Discord voice channels with DAVE E2EE.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ytm-cord">
-<meta property="og:title" content="ytm-cord — Discord Music Bot for YouTube Music">
-<meta property="og:description" content="Lightweight headless Rust Discord music bot powered by ytm-rs's YouTube Music engine and Songbird.">
+<meta property="og:title" content="ytm-cord — Native Discord Music Bot for YouTube Music">
+<meta property="og:description" content="Install on Windows with zero console windows, manage settings from the system tray, and stream YouTube Music directly in Discord.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -24,22 +24,14 @@
 <header class="topbar">
   <div class="wrap topbar__inner">
     <a class="brand" href="#main">
-      <span class="brand__sprite" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="3" y="3" width="10" height="2" fill="#fff"/>
-          <rect x="2" y="5" width="2" height="6" fill="#fff"/>
-          <rect x="12" y="5" width="2" height="6" fill="#fff"/>
-          <rect x="4" y="8" width="2" height="4" fill="#fff"/>
-          <rect x="10" y="8" width="2" height="4" fill="#fff"/>
-        </svg>
-      </span>
+      <img class="brand__logo" src="logo.png" alt="ytm-cord pixel logo" width="30" height="30">
       <span>ytm-cord</span>
-      <span class="brand__ver">v0.1.0</span>
+      <span class="brand__ver">v0.2.0</span>
     </a>
 
     <nav class="nav-links" aria-label="Main navigation">
       <a href="#playground">Playground</a>
-      <a href="#setup">Setup</a>
+      <a href="#setup">Tray &amp; Setup</a>
       <a href="#commands">Commands</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -49,7 +41,7 @@
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         <span>GitHub</span>
       </a>
-      <a class="btn btn--primary btn--sm" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe</a>
+      <a class="btn btn--primary btn--sm" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download Installer</a>
       <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation menu">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
       </button>
@@ -57,7 +49,7 @@
   </div>
   <div class="mobile-drawer" id="mobile-drawer">
     <a href="#playground">Playground</a>
-    <a href="#setup">Setup</a>
+    <a href="#setup">Tray &amp; Setup</a>
     <a href="#commands">Commands</a>
     <a href="#faq">FAQ</a>
     <a href="https://github.com/HemantKumar822/ytm-cord" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
@@ -71,30 +63,30 @@
       <div>
         <div class="hero__badge">
           <i class="dot-live" aria-hidden="true"></i>
-          <span>Rust · Songbird 0.6.1 · DAVE E2EE · GPL-3.0</span>
+          <span>Windows Installer · System Tray · Songbird DAVE E2EE</span>
         </div>
         <h1 class="hero__title">
           <span class="accent-red">YouTube Music</span> in <span class="accent-blurple">Discord</span> voice, minus the bloat.
         </h1>
         <p class="hero__lead">
-          Run a standalone executable on your laptop with zero Electron or browser tabs. Control playback directly from Discord slash commands with lazy playlist streaming and encrypted voice.
+          Install in one click, drop your token in the native desktop window, and leave <span class="mono">ytm-cord</span> running quietly in your Windows system tray—zero terminal windows or browser tabs.
         </p>
         <div class="hero__cta">
-          <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download .exe (v0.1.0)</a>
+          <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download Setup .exe (v0.2.0)</a>
           <a class="btn btn--secondary" href="#playground">Try Command Deck</a>
         </div>
         <div class="hero__stats">
           <div class="stat-chip">
+            <b>System Tray</b>
+            <span>Zero console window</span>
+          </div>
+          <div class="stat-chip">
+            <b>Native Setup</b>
+            <span>Walkthrough &amp; Settings UI</span>
+          </div>
+          <div class="stat-chip">
             <b>15 Commands</b>
             <span>Slash + interactive search</span>
-          </div>
-          <div class="stat-chip">
-            <b>Static .exe</b>
-            <span>Zero MSYS2 DLLs needed</span>
-          </div>
-          <div class="stat-chip">
-            <b>94 Tests</b>
-            <span>Engine &amp; queue verified</span>
           </div>
         </div>
       </div>
@@ -103,7 +95,10 @@
       <div class="deck-win" aria-label="Interactive retro Discord voice preview">
         <div class="deck-win__bar">
           <span class="deck-win__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span>ytm-cord :: #music-bot</span>
+          <span class="deck-win__title">
+            <img src="logo.png" alt="ytm-cord icon" width="18" height="18">
+            <span>ytm-cord :: #music-bot</span>
+          </span>
           <span>48 kHz Opus</span>
         </div>
         <div class="deck-win__body">
@@ -146,7 +141,7 @@
 
   <!-- PLAYGROUND SIMULATOR -->
   <section class="section section--alt" id="playground" aria-labelledby="play-h">
-    <div class="wrap">
+    <div class="wrap" data-reveal>
       <div class="section-head">
         <div>
           <p class="eyebrow">// INTERACTIVE DECK</p>
@@ -231,47 +226,75 @@
     </div>
   </section>
 
-  <!-- 3-STEP SETUP & INVITE BUILDER -->
+  <!-- INTERACTIVE WALKTHROUGH, SYSTEM TRAY & INVITE BUILDER -->
   <section class="section" id="setup" aria-labelledby="setup-h">
-    <div class="wrap">
+    <div class="wrap" data-reveal>
       <div class="section-head">
         <div>
-          <p class="eyebrow">// ZERO-TERMINAL ONBOARDING</p>
-          <h2 id="setup-h">Download, double-click, invite, play</h2>
+          <p class="eyebrow">// INSTALLER + SYSTEM TRAY</p>
+          <h2 id="setup-h">Interactive walkthrough, tray menu &amp; invite builder</h2>
         </div>
-        <p>First launch opens a local setup page in your browser, verifies your Discord bot token, and optionally enables silent Windows auto-start.</p>
+        <p>Run the Windows installer once, verify your Discord bot token inside the native window, and control everything from the system tray.</p>
       </div>
 
-      <div class="setup-grid">
-        <ol class="step-cards">
-          <li class="step-card">
-            <span class="step-badge">01</span>
-            <div>
-              <h3>Download the standalone Windows binary</h3>
-              <p>Grab <span class="mono">ytm-cord-windows-x86_64.exe</span> from GitHub Releases. Static <span class="mono">libopus</span> is compiled in, so zero MSYS2 or Rust install is needed.</p>
+      <div class="desktop-grid">
+        <div>
+          <ol class="step-cards" id="walkthrough-steps">
+            <li class="step-card is-selected" data-step-preview="installer">
+              <span class="step-badge">01</span>
+              <div>
+                <h3>Install with ytm-cord-setup-x86_64.exe</h3>
+                <p>Runs a standard Windows wizard (no admin prompt), embeds the <span class="mono">ytm-cord</span> icon, creates Start Menu shortcuts, and enables optional login auto-start.</p>
+              </div>
+            </li>
+            <li class="step-card" data-step-preview="window">
+              <span class="step-badge">02</span>
+              <div>
+                <h3>Verify token in the native Control Window</h3>
+                <p>First launch opens a native desktop window (no browser tab). Paste your Bot Token, invite the bot to your server, and click <b>Start Bot &amp; Minimize to Tray</b>.</p>
+              </div>
+            </li>
+            <li class="step-card" data-step-preview="tray">
+              <span class="step-badge">03</span>
+              <div>
+                <h3>Right-click the System Tray icon anytime</h3>
+                <p>Change default volume, idle disconnect timeout, SponsorBlock, dev guild ID, or inspect <span class="mono">ytm-cord.log</span> without opening a terminal.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="tray-showcase">
+            <div class="tray-bar-mock">
+              <div class="tray-bar-mock__left">
+                <span>Windows Notification Tray</span>
+                <span id="tray-preview-note">Online · 2 servers</span>
+              </div>
+              <button class="tray-icon-btn" id="tray-toggle-autostart" type="button">
+                <img src="logo.png" alt="ytm-cord tray icon" width="18" height="18">
+                <span>ytm-cord</span>
+              </button>
             </div>
-          </li>
-          <li class="step-card">
-            <span class="step-badge">02</span>
-            <div>
-              <h3>Paste your token in the built-in wizard</h3>
-              <p>Double-click the executable. It opens <span class="mono">127.0.0.1</span>, checks your token against Discord, saves <span class="mono">.env</span> beside the binary, and builds your invite link.</p>
+
+            <div class="tray-menu-card" aria-label="Interactive Windows system tray menu preview">
+              <button class="tray-menu-item" type="button" disabled id="tray-status-line">● Online: ytm-cord (2 servers)</button>
+              <div class="tray-sep"></div>
+              <button class="tray-menu-item is-active" type="button" data-tray-action="setup">Open Setup &amp; Settings…</button>
+              <button class="tray-menu-item" type="button" data-tray-action="invite">Invite Bot to Server</button>
+              <button class="tray-menu-item" type="button" data-tray-action="autostart" id="tray-autostart-item">✓ Start with Windows</button>
+              <button class="tray-menu-item" type="button" data-tray-action="logs">Open Log File (ytm-cord.log)</button>
+              <button class="tray-menu-item" type="button" data-tray-action="restart">Restart Bot</button>
+              <div class="tray-sep"></div>
+              <button class="tray-menu-item" type="button" data-tray-action="quit">Quit ytm-cord</button>
             </div>
-          </li>
-          <li class="step-card">
-            <span class="step-badge">03</span>
-            <div>
-              <h3>Enable silent background auto-start</h3>
-              <p>Tick auto-start in the wizard (or run <span class="mono">--autostart-on</span>). Windows launches <span class="mono">--background</span> at login so your bot stays ready whenever you open Discord.</p>
-            </div>
-          </li>
-        </ol>
+          </div>
+        </div>
 
         <div class="invite-box">
           <div class="invite-box__head">
             <h3>Client-side OAuth2 Invite Builder</h3>
             <span class="brand__ver">Offline · Browser-only</span>
           </div>
+          <p class="hint-line">The native Control Window generates this link automatically after verifying your token. You can also build one here manually:</p>
           <div>
             <label class="field-label" for="app-id-input">Discord Application ID</label>
             <div class="input-row">
@@ -296,18 +319,20 @@
 
   <!-- ARCHITECTURE & COMMANDS -->
   <section class="section section--alt" id="commands" aria-labelledby="cmd-h">
-    <div class="wrap">
+    <div class="wrap" data-reveal>
       <div class="section-head">
         <div>
           <p class="eyebrow">// ARCHITECTURE &amp; REFERENCE</p>
           <h2 id="cmd-h">Headless Rust core &amp; 15 slash commands</h2>
         </div>
-        <p>ytm-engine decodes Opus, AAC, and HLS streams natively without GUI crates; Songbird handles resampling and mandatory DAVE E2EE.</p>
+        <p>ytm-engine decodes Opus, AAC, and HLS streams natively; Songbird handles resampling and mandatory DAVE E2EE; Windows tray runs silently.</p>
       </div>
 
-      <pre class="arch-ascii" aria-label="ASCII architecture diagram">Discord Chat ──▶ Poise 0.6 + Serenity 0.12 ──▶ GuildState (single-source VecDeque)
-                                                      │
-Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCompose ◀── ytm-engine (InnerTube + 4x HTTP range buffer)</pre>
+      <pre class="arch-ascii" aria-label="ASCII architecture diagram">Windows Tray (tray-icon) + Native Window (tao + wry IPC) ──▶ Bot Supervisor (tokio)
+                                                                      │
+Discord Chat ──▶ Poise 0.6 + Serenity 0.12 ──▶ GuildState (VecDeque)  │
+                                                      │               ▼
+Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCompose ◀── ytm-engine</pre>
 
       <div class="arch-cards">
         <div class="arch-card">
@@ -315,12 +340,12 @@ Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCom
           <span>ytm-engine unit tests (link, InnerTube, MP4, Opus, HLS)</span>
         </div>
         <div class="arch-card">
-          <b>26</b>
-          <span>ytm-cord bot tests (PCM framing, state UUIDs, setup, CLI)</span>
+          <b>27+</b>
+          <span>ytm-cord bot tests (PCM framing, state UUIDs, setup, config, CLI)</span>
         </div>
         <div class="arch-card">
           <b>0</b>
-          <span>GUI, WebView, or browser crates in Cargo dependency tree</span>
+          <span>Terminal windows needed on Windows release builds</span>
         </div>
         <div class="arch-card">
           <b>GPL-3.0</b>
@@ -356,11 +381,11 @@ Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCom
       </div>
 
       <div class="cmd-panel" data-panel="cli" hidden>
-        <div class="cmd-card"><code>--setup</code><span>Open the browser setup wizard on 127.0.0.1 to configure or rotate tokens.</span></div>
+        <div class="cmd-card"><code>--setup</code><span>Open the native Control &amp; Setup window (or browser fallback in --cli mode).</span></div>
         <div class="cmd-card"><code>--autostart-on / --autostart-off</code><span>Register or remove HKCU Run login auto-start on Windows.</span></div>
-        <div class="cmd-card"><code>--background</code><span>Detach the console window on Windows and append logs to ytm-cord.log.</span></div>
+        <div class="cmd-card"><code>--background</code><span>Start silently in the Windows system tray and append logs to ytm-cord.log.</span></div>
+        <div class="cmd-card"><code>--cli</code><span>Run in terminal mode without the desktop tray or native setup window.</span></div>
         <div class="cmd-card"><code>DISCORD_TOKEN</code><span>Required Discord bot token (loaded from exe directory or cwd .env).</span></div>
-        <div class="cmd-card"><code>DISCORD_GUILD_ID</code><span>Optional server ID for instant slash command sync during testing.</span></div>
         <div class="cmd-card"><code>SPONSORBLOCK_ENABLED</code><span>Skip non-music intros and segments on music videos (default true).</span></div>
       </div>
     </div>
@@ -368,11 +393,11 @@ Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCom
 
   <!-- FAQ -->
   <section class="section" id="faq" aria-labelledby="faq-h">
-    <div class="wrap">
+    <div class="wrap" data-reveal>
       <div class="section-head">
         <div>
           <p class="eyebrow">// COMMON QUESTIONS</p>
-          <h2 id="faq-h">How runtime, encryption, and upstream credit work</h2>
+          <h2 id="faq-h">How runtime, tray mode, and upstream credit work</h2>
         </div>
         <p>Built cleanly for self-hosting on your own hardware without cloud fees or closed-source binaries.</p>
       </div>
@@ -383,12 +408,12 @@ Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCom
           <p>No. Public songs, albums, playlists, and YouTube links resolve anonymously via InnerTube. Music Premium-only and age-restricted tracks report a clear notice.</p>
         </div>
         <div class="faq-item">
-          <h3>Why does the Windows .exe need no extra DLLs?</h3>
-          <p>Release builds link static <span class="mono">libopus.a</span>, <span class="mono">libgcc</span>, and <span class="mono">winpthread</span> directly into <span class="mono">ytm-cord-windows-x86_64.exe</span>.</p>
+          <h3>Do I need MSYS2 or audio codecs installed?</h3>
+          <p>No. Release builds link static <span class="mono">libopus.a</span>, <span class="mono">libgcc</span>, and <span class="mono">winpthread</span> directly into <span class="mono">ytm-cord.exe</span>, and the installer bundles <span class="mono">WebView2Loader.dll</span> alongside Windows 10/11's Edge WebView2 runtime.</p>
         </div>
         <div class="faq-item">
           <h3>Can Discord wake up a turned-off PC?</h3>
-          <p>No bot can run while a PC is powered off, so enabling Windows auto-start keeps <span class="mono">ytm-cord</span> silently online whenever Windows is running.</p>
+          <p>No bot can run while a PC is powered off, so enabling Windows auto-start keeps <span class="mono">ytm-cord</span> silently online in the system tray whenever Windows is running.</p>
         </div>
         <div class="faq-item">
           <h3>Which Discord Gateway intents are required?</h3>
@@ -407,14 +432,14 @@ Voice Channel ◀── Songbird 0.6.1 (Opus + davey E2EE) ◀── Lazy YtmCom
   <div class="wrap">
     <div class="footer__top">
       <h2>Stream YouTube Music directly in Discord</h2>
-      <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download v0.1.0 .exe</a>
+      <a class="btn btn--primary" href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Download v0.2.0 Setup .exe</a>
     </div>
     <div class="footer__links">
       <a href="#playground">Playground</a>
-      <a href="#setup">Setup</a>
+      <a href="#setup">Tray &amp; Setup</a>
       <a href="#commands">Commands</a>
       <a href="https://github.com/HemantKumar822/ytm-cord" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://github.com/HemantKumar822/ytm-cord/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Releases</a>
+      <a href="https://github.com/HemantKumar822/ytm-cord/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
       <a href="https://github.com/HemantKumar822/ytm-cord/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">CREDITS.md</a>
       <a href="https://github.com/HemantKumar822/ytm-cord/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0 License</a>
     </div>

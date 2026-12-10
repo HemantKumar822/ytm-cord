@@ -1,4 +1,4 @@
-// ytm-cord retro-pixel Discord interactive deck
+// ytm-cord v0.2.0 interactive deck, tray simulator, motions, and OAuth2 invite builder
 
 const HERO_TRACKS = [
   {
@@ -28,6 +28,13 @@ const HERO_TRACKS = [
     album: 'Modal Soul',
     foot: 'SponsorBlock checked · 0 skip segments',
   },
+];
+
+const TAPE_FRAMES = [
+  '+----------------+\n| YTM-CORD  TAPE |\n|  (o)======(o)  |\n|  [■]  PLAYING  |\n+----------------+',
+  '+----------------+\n| YTM-CORD  TAPE |\n|  (\\)======(\\)  |\n|  [■]  PLAYING  |\n+----------------+',
+  '+----------------+\n| YTM-CORD  TAPE |\n|  (|)======(|)  |\n|  [■]  PLAYING  |\n+----------------+',
+  '+----------------+\n| YTM-CORD  TAPE |\n|  (/)======(/)  |\n|  [■]  PLAYING  |\n+----------------+',
 ];
 
 const COMMAND_DATA = {
@@ -112,6 +119,29 @@ const COMMAND_DATA = {
   },
 };
 
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function initScrollReveals() {
+  const els = [...document.querySelectorAll('[data-reveal]')];
+  if (!els.length) return;
+  if (reducedMotion() || !('IntersectionObserver' in window)) {
+    els.forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+  const obs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08 }
+  );
+  els.forEach((el) => obs.observe(el));
+}
+
 function initMobileNav() {
   const toggle = document.getElementById('nav-toggle');
   const drawer = document.getElementById('mobile-drawer');
@@ -147,6 +177,7 @@ function initHeroDeck() {
 
   let playing = true;
   let trackIdx = 0;
+  let frame = 0;
 
   function renderDeck() {
     const t = HERO_TRACKS[trackIdx];
@@ -164,10 +195,18 @@ function initHeroDeck() {
     eq.classList.toggle('is-paused', !playing);
     toggleBtn.textContent = playing ? 'Pause' : 'Resume';
     vcLabel.textContent = playing ? 'Connected: General VC' : 'Paused: General VC';
-    tape.textContent = playing
-      ? '+----------------+\n| YTM-CORD  TAPE |\n|  (o)======(o)  |\n|  [■]  PLAYING  |\n+----------------+'
-      : '+----------------+\n| YTM-CORD  TAPE |\n|  (o)------(o)  |\n|  [||] PAUSED   |\n+----------------+';
+    if (!playing) {
+      tape.textContent = '+----------------+\n| YTM-CORD  TAPE |\n|  (o)------(o)  |\n|  [||] PAUSED   |\n+----------------+';
+    } else {
+      tape.textContent = TAPE_FRAMES[frame % TAPE_FRAMES.length];
+    }
   }
+
+  setInterval(() => {
+    if (!playing || reducedMotion()) return;
+    frame = (frame + 1) % TAPE_FRAMES.length;
+    tape.textContent = TAPE_FRAMES[frame];
+  }, 420);
 
   toggleBtn.addEventListener('click', () => {
     playing = !playing;
@@ -191,7 +230,6 @@ function initSimulator() {
 
   let radioEnabled = true;
   let stageTimer = null;
-  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function animatePipeline() {
     if (stageTimer) clearInterval(stageTimer);
@@ -220,7 +258,7 @@ function initSimulator() {
       }
     };
     step();
-    stageTimer = setInterval(step, 150);
+    stageTimer = setInterval(step, 140);
   }
 
   function renderFields(entries) {
@@ -262,9 +300,12 @@ function initSimulator() {
 
     const botRow = document.createElement('div');
     botRow.className = 'disc-bot-row';
-    const avatar = document.createElement('span');
+    const avatar = document.createElement('img');
     avatar.className = 'disc-bot-avatar';
-    avatar.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="2" fill="#fff"/><rect x="2" y="5" width="2" height="6" fill="#fff"/><rect x="12" y="5" width="2" height="6" fill="#fff"/></svg>';
+    avatar.src = 'logo.png';
+    avatar.alt = 'ytm-cord';
+    avatar.width = 26;
+    avatar.height = 26;
     const botName = document.createElement('span');
     botName.className = 'disc-bot-name';
     botName.textContent = 'ytm-cord';
@@ -414,6 +455,48 @@ function initSimulator() {
   renderCommand('play');
 }
 
+function initTrayWalkthrough() {
+  const stepCards = [...document.querySelectorAll('#walkthrough-steps .step-card')];
+  const trayItems = [...document.querySelectorAll('.tray-menu-item[data-tray-action]')];
+  const trayNote = document.getElementById('tray-preview-note');
+  const autostartItem = document.getElementById('tray-autostart-item');
+  const statusLine = document.getElementById('tray-status-line');
+  let autostartOn = true;
+
+  stepCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      stepCards.forEach((c) => c.classList.toggle('is-selected', c === card));
+    });
+  });
+
+  trayItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      const act = item.dataset.trayAction;
+      trayItems.forEach((x) => x.classList.toggle('is-active', x === item));
+      if (act === 'autostart') {
+        autostartOn = !autostartOn;
+        autostartItem.textContent = autostartOn ? '✓ Start with Windows' : '  Start with Windows';
+        trayNote.textContent = autostartOn ? 'Login auto-start enabled' : 'Login auto-start disabled';
+      } else if (act === 'restart') {
+        statusLine.textContent = '◌ Restarting bot...';
+        trayNote.textContent = 'Reloading .env config';
+        setTimeout(() => {
+          statusLine.textContent = '● Online: ytm-cord (2 servers)';
+          trayNote.textContent = 'Online · 2 servers';
+        }, 700);
+      } else if (act === 'setup') {
+        trayNote.textContent = 'Native Control Window open';
+      } else if (act === 'invite') {
+        trayNote.textContent = 'Invite URL opened in browser';
+      } else if (act === 'logs') {
+        trayNote.textContent = 'Opened ytm-cord.log';
+      } else if (act === 'quit') {
+        trayNote.textContent = 'Voice calls closed cleanly';
+      }
+    });
+  });
+}
+
 function initReferenceTabs() {
   const tabs = [...document.querySelectorAll('.cmd-tab')];
   const panels = [...document.querySelectorAll('.cmd-panel')];
@@ -500,8 +583,10 @@ function initInviteBuilder() {
   update();
 }
 
+initScrollReveals();
 initMobileNav();
 initHeroDeck();
 initSimulator();
+initTrayWalkthrough();
 initReferenceTabs();
 initInviteBuilder();

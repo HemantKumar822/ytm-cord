@@ -1,449 +1,861 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ytm-cord Setup</title>
-  <style>
-    :root {
-      --bg: #f6f6f4;
-      --surface: #ffffff;
-      --surface-muted: #f0f0ec;
-      --ink: #141416;
-      --ink-muted: #5b5b62;
-      --border: #e1e1dc;
-      --accent: #d9233c;
-      --accent-hover: #b81b30;
-      --ok-bg: #eef7f1;
-      --ok-border: #b7dec4;
-      --ok-ink: #15572c;
-      --err-bg: #fdf1f2;
-      --err-border: #f0bcc2;
-      --err-ink: #8f1727;
-      --warn-bg: #fef9ec;
-      --warn-border: #ebd49a;
-      --warn-ink: #725008;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ytm-cord — Control &amp; Setup</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFMElEQVR42u3csa3CQBBFUbcAMiIDiV4QGQERDVCEY1qjIiPH0ABEo9Uw7LF0G/j75vyMYUj+VuvxJfXa0PtnBAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACwM8e8G5/kLqtPCAAkAAAAAkAAJAAAAAJAACQAAAACQAAkAAAAAkAAJAAYAQCAAAkAABAAgAAJAAAQAIAACQANAPAAcea7osSA0gQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgCMEAAAAIAAAAAACAAAAIAAAAAACAAAAIAAA4E8P+Hqbldjp8ggFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgCMEAAAAIAAAAAACAAAAIAAAAAACAAAAIAAAoE3RAfX+gxK9V30/AACAAAAAAAgAAACAAAAAAAgAAACAAAAAAAgAAACAAAAAAAgAAACAAAAARwAAAABAAAAAAAQAAABAAAAAAAQAAABAAAAAANo0brZdZz8AAAAA7AcAAACA/QAAAACwHwAAAAD2AwAAAMB+AAAAANgPAAAAAPsBAAAAYD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPCbAEQfIPsBsw/odT6mVh2Q6vsDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgG9N9yVU9A94ujxCAaA2INH3i+4ne78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfGp+LqkBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/CAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVQCo/gAAyD3gbACq/wMCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC0KfuAqh8wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgDQCSACAJAJIAIAkAkgAgCQCSACAJAJIAIAEAABIAACABAAASAAAgAQAAEgAAIAEAABIAACABAAASAAAgAQAAEgAAIAEAABIAACABAAASAAAgAQAAEgAAIAHAI0gAkAQASQCQVAGA6AcQqfABA0ACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABA+lsAsgGRKjf0/hmBAAAACQAAkAAAAAkAAJAAAAAJAACQAAAACQAAkAAAAAkAAJAAAAAJAACQAAAACQAAkADw7XsDnh8Znk/5/3wAAAAASUVORK5CYII=">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #1e1f22;
+  --surface: #2b2d31;
+  --raised: #313338;
+  --well: #141517;
+  --ink: #f2f3f5;
+  --ink2: #dbdee1;
+  --muted: #949ba4;
+  --line: #3f4147;
+  --line2: #53565e;
+  --blurple: #5865f2;
+  --blurple-h: #4752c4;
+  --blurple-soft: rgba(88, 101, 242, 0.16);
+  --ytm: #ff4e45;
+  --online: #23a55a;
+  --shadow: 4px 4px 0 #111214;
+  --shadow-sm: 2px 2px 0 #111214;
+  --pixel: "Silkscreen", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+body {
+  background-image: radial-gradient(rgba(242,243,245,0.055) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+input, code, pre, .selectable { user-select: text; }
+.mono { font-family: var(--mono); }
+.pixel { font-family: var(--pixel); }
 
-    * { box-sizing: border-box; }
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-      padding: 32px 16px 64px;
-    }
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
 
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-      display: grid;
-      gap: 20px;
-    }
+/* Header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(20, 21, 23, 0.94);
+  border-bottom: 2px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  image-rendering: pixelated;
+  border: 2px solid #111214;
+  border-radius: 4px;
+  box-shadow: var(--shadow-sm);
+}
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-title {
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.ver-badge {
+  padding: 2px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tape-pill {
+  padding: 5px 9px;
+  background: var(--well);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #8ea1e1;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
 
-    header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
-    }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 2px solid var(--line2);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink2);
+  box-shadow: var(--shadow-sm);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  background: var(--muted);
+}
+.dot.is-online { background: var(--online); }
+.dot.is-warn { background: var(--ytm); }
+.dot.is-busy { background: var(--blurple); }
 
-    header h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px 0;
+  background: var(--well);
+  border-bottom: 2px solid var(--line);
+}
+.tab {
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--pixel);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+.tab:hover { color: var(--ink); background: rgba(255,255,255,0.03); }
+.tab[aria-selected="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+  margin-bottom: -2px;
+  padding-bottom: 10px;
+}
 
-    .tag {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: var(--ink-muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 8px;
-    }
+/* Content */
+.main {
+  flex: 1;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.panel[hidden] { display: none; }
+.panel { display: grid; gap: 14px; animation: panelIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 22px;
-    }
+/* Progress Rail */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.step-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--pixel);
+  font-size: 11px;
+  color: var(--muted);
+  box-shadow: var(--shadow-sm);
+}
+.step-chip span {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  border: 1px solid var(--line2);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.step-chip.is-active {
+  border-color: var(--blurple);
+  color: var(--ink);
+  background: var(--blurple-soft);
+}
+.step-chip.is-active span { border-color: var(--blurple); color: #8ea1e1; }
+.step-chip.is-done {
+  border-color: var(--online);
+  color: var(--ink);
+}
+.step-chip.is-done span { background: var(--online); border-color: #111214; color: #111214; font-weight: 700; }
 
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
+/* Cards */
+.eyebrow {
+  margin: 0 0 3px;
+  font-family: var(--pixel);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #8ea1e1;
+}
+.card {
+  padding: 15px 16px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 10px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.card-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
 
-    ol.steps {
-      margin: 0;
-      padding-left: 20px;
-      display: grid;
-      gap: 10px;
-      font-size: 0.93rem;
-      color: var(--ink-muted);
-    }
+.checklist {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.checklist code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: #8ea1e1;
+}
 
-    ol.steps strong { color: var(--ink); }
+/* Inputs & Buttons */
+.field { display: grid; gap: 5px; }
+.field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.row { display: flex; gap: 8px; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
-    a.portal-link {
-      color: var(--accent);
-      font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px solid currentColor;
-    }
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--well);
+  border: 2px solid var(--line2);
+  border-radius: 4px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--blurple);
+}
 
-    a.portal-link:hover { color: var(--accent-hover); }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--blurple);
+  cursor: pointer;
+}
 
-    form {
-      display: grid;
-      gap: 16px;
-    }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.check input { width: 15px; height: 15px; accent-color: var(--blurple); cursor: pointer; }
 
-    .field {
-      display: grid;
-      gap: 6px;
-    }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 2px solid #111214;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111214;
+  white-space: nowrap;
+}
+.btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #111214; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--blurple); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--blurple-h); }
+.btn-success { background: var(--online); color: #0b140d; }
+.btn-secondary { background: var(--raised); color: var(--ink); border-color: var(--line2); }
+.btn-secondary:hover:not(:disabled) { background: #3c3e45; }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
 
-    label.field-label {
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
+.url-box {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink2);
+  word-break: break-all;
+}
 
-    .hint {
-      font-size: 0.8rem;
-      color: var(--ink-muted);
-    }
+.banner {
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--line2);
+  background: var(--well);
+  font-size: 12.5px;
+}
+.banner[hidden] { display: none; }
+.banner.is-ok { border-color: var(--online); color: #9cf2b6; }
+.banner.is-err { border-color: var(--ytm); color: #ffb3ae; }
 
-    .input-row {
-      display: flex;
-      gap: 8px;
-    }
+.cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cmd-item {
+  padding: 8px 10px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.cmd-item code { display: block; font-family: var(--mono); font-size: 12px; color: #8ea1e1; margin-bottom: 2px; }
+.cmd-item span { font-size: 11.5px; color: var(--muted); }
 
-    input[type="text"],
-    input[type="password"] {
-      width: 100%;
-      padding: 10px 12px;
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      outline: none;
-    }
+/* Footer bar */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  background: var(--well);
+  border-top: 2px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
 
-    input[type="text"]:focus,
-    input[type="password"]:focus {
-      border-color: var(--ink);
-    }
-
-    .toggle-group {
-      display: grid;
-      gap: 10px;
-      padding-top: 4px;
-    }
-
-    label.checkbox {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    label.checkbox input {
-      margin-top: 3px;
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-top: 4px;
-    }
-
-    button,
-    a.btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 16px;
-      font-family: var(--sans);
-      font-size: 0.9rem;
-      font-weight: 600;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
-    }
-
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--ink);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-muted);
-    }
-
-    .btn-ghost {
-      background: var(--surface-muted);
-      color: var(--ink);
-      border-color: var(--border);
-      padding: 0 12px;
-      font-size: 0.82rem;
-    }
-
-    .banner {
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      border: 1px solid transparent;
-      display: none;
-    }
-
-    .banner.visible { display: block; }
-    .banner.error { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
-    .banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
-    .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
-
-    .result-card {
-      display: none;
-      gap: 14px;
-    }
-
-    .result-card.visible {
-      display: grid;
-    }
-
-    .meta {
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      color: var(--ink-muted);
-      background: var(--surface-muted);
-      padding: 10px 12px;
-      border-radius: 7px;
-      word-break: break-all;
-    }
-
-    code {
-      font-family: var(--mono);
-      font-size: 0.85em;
-      background: var(--surface-muted);
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-  </style>
+@media (max-width: 600px) {
+  .stepper, .grid-2, .cmd-grid { grid-template-columns: minmax(0, 1fr); }
+  .row, .top { flex-wrap: wrap; }
+  .tape-pill { display: none; }
+}
+</style>
 </head>
 <body>
-  <main class="container">
-    <header>
-      <h1>ytm-cord First-Run Setup</h1>
-      <span class="tag">127.0.0.1 local wizard</span>
-    </header>
-
-    <section class="card">
-      <h2>1. Create your Discord Bot</h2>
-      <ol class="steps">
-        <li>
-          Open the <a class="portal-link" href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Discord Developer Portal</a>
-          and click <strong>New Application</strong> (for example, <code>ytm-cord</code>).
-        </li>
-        <li>
-          Open the <strong>Bot</strong> tab, click <strong>Reset Token</strong>, and copy the Bot Token.
-          No privileged gateway intents are needed (ytm-cord only uses default <code>Guilds</code> and <code>Guild Voice States</code>).
-        </li>
-        <li>
-          Paste your token below, verify it, invite the bot to your server, and start playback with <code>/play</code>.
-        </li>
-      </ol>
-    </section>
-
-    <section class="card">
-      <h2>2. Configure &amp; Verify Token</h2>
-      <form id="setup-form">
-        <div class="field">
-          <label class="field-label" for="token">Discord Bot Token (<code>DISCORD_TOKEN</code>)</label>
-          <div class="input-row">
-            <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your bot token here" required />
-            <button type="button" id="toggle-token" class="btn-ghost">Show</button>
-          </div>
-          <span class="hint">Verified directly against Discord REST API (<code>/api/v10/applications/@me</code>) and saved locally to <code>.env</code>.</span>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <img class="brand-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFMElEQVR42u3csa3CQBBFUbcAMiIDiV4QGQERDVCEY1qjIiPH0ABEo9Uw7LF0G/j75vyMYUj+VuvxJfXa0PtnBAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACwM8e8G5/kLqtPCAAkAAAAAkAAJAAAAAJAACQAAAACQAAkAAAAAkAAJAAYAQCAAAkAABAAgAAJAAAQAIAACQANAPAAcea7osSA0gQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgCMEAAAAIAAAAAACAAAAIAAAAAACAAAAIAAA4E8P+Hqbldjp8ggFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgCMEAAAAIAAAAAACAAAAIAAAAAACAAAAIAAAoE3RAfX+gxK9V30/AACAAAAAAAgAAACAAAAAAAgAAACAAAAAAAgAAACAAAAAAAgAAACAAAAARwAAAABAAAAAAAQAAABAAAAAAAQAAABAAAAAANo0brZdZz8AAAAA7AcAAACA/QAAAACwHwAAAAD2AwAAAMB+AAAAANgPAAAAAPsBAAAAYD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPCbAEQfIPsBsw/odT6mVh2Q6vsDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgG9N9yVU9A94ujxCAaA2INH3i+4ne78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfGp+LqkBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/CAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVQCo/gAAyD3gbACq/wMCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC0KfuAqh8wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgDQCSACAJAJIAIAkAkgAgCQCSACAJAJIAIAEAABIAACABAAASAAAgAQAAEgAAIAEAABIAACABAAASAAAgAQAAEgAAIAEAABIAACABAAASAAAgAQAAEgAAIAHAI0gAkAQASQCQVAGA6AcQqfABA0ACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABAAgAAJAAAQAIAACQAAEACAAAkAABA+lsAsgGRKjf0/hmBAAAACQAAkAAAAAkAAJAAAAAJAACQAAAACQAAkAAAAAkAAJAAAAAJAACQAAAACQAAkADw7XsDnh8Znk/5/3wAAAAASUVORK5CYII=" alt="ytm-cord logo" width="32" height="32">
+      <div>
+        <div class="brand-head">
+          <span class="brand-title">ytm-cord</span>
+          <span class="ver-badge">v0.2.0</span>
         </div>
-
-        <div class="field">
-          <label class="field-label" for="guild_id">Test Server ID (optional <code>DISCORD_GUILD_ID</code>)</label>
-          <input id="guild_id" name="guild_id" type="text" inputmode="numeric" autocomplete="off" placeholder="Leave blank for global slash commands" />
-          <span class="hint">Optional: set a Discord Server ID for instant slash command registration during setup/testing.</span>
-        </div>
-
-        <div class="toggle-group">
-          <label class="checkbox">
-            <input id="autostart" name="autostart" type="checkbox" />
-            <span>Start ytm-cord automatically when Windows logs in (silent background)</span>
-          </label>
-
-          <label class="checkbox">
-            <input id="sponsorblock" name="sponsorblock" type="checkbox" checked />
-            <span>SponsorBlock skip (skip non-music intros/segments on music videos)</span>
-          </label>
-        </div>
-
-        <div id="error-banner" class="banner error" role="alert"></div>
-
-        <div class="actions">
-          <button type="submit" id="verify-btn" class="btn-primary">Verify &amp; Save Configuration</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="result-card" class="card result-card" aria-live="polite">
-      <h2>3. Invite &amp; Start Bot</h2>
-      <div id="ok-banner" class="banner ok visible"></div>
-      <div id="warn-banner" class="banner warn"></div>
-      <div id="env-meta" class="meta"></div>
-      <div class="actions">
-        <a id="invite-link" class="btn btn-secondary" href="#" target="_blank" rel="noopener noreferrer">Invite Bot to Server</a>
-        <button type="button" id="start-btn" class="btn-primary">Start Bot</button>
+        <div class="brand-sub" id="env-path-label">Desktop Control &amp; Tray Deck</div>
       </div>
-      <div id="done-banner" class="banner ok"></div>
+    </div>
+    <div class="top-right">
+      <div class="tape-pill" id="tape-anim" aria-hidden="true">|(o)======(o)|</div>
+      <div class="status-pill">
+        <i class="dot" id="status-dot"></i>
+        <span id="status-text">Checking status...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" type="button" role="tab" aria-selected="true" data-tab="walkthrough">Walkthrough &amp; Invite</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="settings">Bot Settings</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="commands">Commands &amp; Logs</button>
+  </nav>
+
+  <main class="main">
+    <!-- TAB 1: WALKTHROUGH & INVITE -->
+    <section class="panel" data-panel="walkthrough">
+      <div class="stepper">
+        <div class="step-chip is-active" id="st-1"><span>1</span>Bot Token</div>
+        <div class="step-chip" id="st-2"><span>2</span>Verify App</div>
+        <div class="step-chip" id="st-3"><span>3</span>Invite &amp; Run</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// STEP 01 · DISCORD BOT TOKEN</p>
+            <h2 class="card-title">Create or copy your Bot Token</h2>
+            <p class="card-desc">Your token stays strictly in your local <span class="mono">.env</span> file and is sent only to Discord.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="open-portal-btn" type="button">Open Discord Developer Portal</button>
+        </div>
+        <ol class="checklist">
+          <li>Click <code>New Application</code>, name it (e.g. <code>ytm-cord</code>), and open the <code>Bot</code> tab.</li>
+          <li>Click <code>Reset Token</code> and copy the Bot Token (leave all 3 Privileged Intents unchecked).</li>
+        </ol>
+        <div class="field">
+          <label for="token-input">Discord Bot Token</label>
+          <div class="row">
+            <input id="token-input" type="password" placeholder="Paste your Discord Bot Token here..." autocomplete="off">
+            <button class="btn btn-secondary btn-sm" id="toggle-token-btn" type="button">Show</button>
+            <button class="btn btn-primary" id="verify-btn" type="button">Verify &amp; Save</button>
+          </div>
+        </div>
+        <div class="banner" id="verify-banner" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// STEP 02-03 · OAUTH2 INVITE &amp; TRAY</p>
+            <h2 class="card-title">Invite bot to Discord &amp; run silently</h2>
+            <p class="card-desc" id="verified-app-label">Verify a token above to unlock your instant server invite link.</p>
+          </div>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="include-embeds" checked>
+          <span>Include View Channels &amp; Embed Links (<span class="mono">3165184</span>) for rich Now Playing cards</span>
+        </label>
+        <p class="url-box selectable" id="invite-url-box">Waiting for verified Discord Application ID...</p>
+        <div class="row">
+          <button class="btn btn-primary" id="invite-open-btn" type="button" disabled>Invite Bot to Server</button>
+          <button class="btn btn-secondary" id="invite-copy-btn" type="button" disabled>Copy Invite URL</button>
+          <span style="flex:1"></span>
+          <button class="btn btn-success" id="launch-bot-btn" type="button" disabled>Start Bot &amp; Minimize to Tray</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS -->
+    <section class="panel" data-panel="settings" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// AUDIO &amp; ENGINE CONFIG</p>
+            <h2 class="card-title">Playback, Queue &amp; Startup Settings</h2>
+            <p class="card-desc">Changes are saved to your local <span class="mono">.env</span> and applied live when you restart the bot.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="vol-range">Default Volume: <span class="mono" id="vol-label">100%</span></label>
+            <input id="vol-range" type="range" min="0" max="150" step="5" value="100">
+          </div>
+          <div class="field">
+            <label for="idle-input">Idle Voice Disconnect (seconds, 0 = never)</label>
+            <input id="idle-input" type="number" min="0" max="86400" value="300">
+          </div>
+          <div class="field">
+            <label for="guild-input">Dev Guild ID (optional, instant slash sync)</label>
+            <input id="guild-input" type="text" placeholder="Leave empty for global commands">
+          </div>
+          <div class="field">
+            <label for="log-input">Log Filter (<span class="mono">RUST_LOG</span>)</label>
+            <input id="log-input" type="text" value="info,ytm_cord=debug">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="datadir-input">Cache &amp; Log Directory (<span class="mono">YTM_DATA_DIR</span>, optional)</label>
+          <input id="datadir-input" type="text" placeholder="Leave blank for default LocalAppData / exe folder">
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="sponsorblock-check" checked>
+          <span>Skip talking &amp; non-music intros on music videos via SponsorBlock</span>
+        </label>
+
+        <label class="check" id="autostart-row">
+          <input type="checkbox" id="autostart-check">
+          <span>Start <span class="mono">ytm-cord</span> silently in the tray when Windows logs in</span>
+        </label>
+
+        <div class="banner" id="settings-banner" hidden></div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="save-settings-btn" type="button">Save Settings &amp; Restart Bot</button>
+          <button class="btn btn-secondary" id="hide-tray-btn" type="button">Hide to Tray</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMMANDS & LOGS -->
+    <section class="panel" data-panel="commands" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// TRAY RUNTIME &amp; LOGS</p>
+            <h2 class="card-title">Process Controls &amp; Log Viewer</h2>
+            <p class="card-desc">Closing this window hides <span class="mono">ytm-cord</span> into the Windows system tray. Right-click the tray icon anytime.</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="open-log-btn" type="button">Open ytm-cord.log</button>
+            <button class="btn btn-primary btn-sm" id="restart-bot-btn" type="button">Restart Bot</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <p class="eyebrow">// SLASH REFERENCE</p>
+          <h2 class="card-title">15 Slash Commands in Discord</h2>
+        </div>
+        <div class="cmd-grid">
+          <div class="cmd-item"><code>/play &lt;query|url&gt;</code><span>Play song, album, or playlist</span></div>
+          <div class="cmd-item"><code>/search &lt;query&gt;</code><span>Pick from top 5 matches</span></div>
+          <div class="cmd-item"><code>/skip [count]</code><span>Skip current or N tracks</span></div>
+          <div class="cmd-item"><code>/pause / /resume</code><span>Pause or resume playback</span></div>
+          <div class="cmd-item"><code>/stop / /leave</code><span>Clear queue &amp; leave VC</span></div>
+          <div class="cmd-item"><code>/queue [page]</code><span>Show paginated queue</span></div>
+          <div class="cmd-item"><code>/nowplaying</code><span>Track metadata &amp; progress</span></div>
+          <div class="cmd-item"><code>/loop &lt;mode&gt;</code><span>Off, Track, or Queue loop</span></div>
+          <div class="cmd-item"><code>/shuffle</code><span>Shuffle upcoming tracks</span></div>
+          <div class="cmd-item"><code>/remove &lt;pos&gt;</code><span>Remove one queued track</span></div>
+          <div class="cmd-item"><code>/clear</code><span>Clear upcoming queue</span></div>
+          <div class="cmd-item"><code>/volume &lt;0-150&gt;</code><span>Adjust guild volume %</span></div>
+          <div class="cmd-item"><code>/radio [on|off]</code><span>Toggle autoplay radio</span></div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <script>
-    (function () {
-      const form = document.getElementById('setup-form');
-      const tokenInput = document.getElementById('token');
-      const toggleBtn = document.getElementById('toggle-token');
-      const guildInput = document.getElementById('guild_id');
-      const autostartInput = document.getElementById('autostart');
-      const sponsorblockInput = document.getElementById('sponsorblock');
-      const verifyBtn = document.getElementById('verify-btn');
-      const errorBanner = document.getElementById('error-banner');
-      const resultCard = document.getElementById('result-card');
-      const okBanner = document.getElementById('ok-banner');
-      const warnBanner = document.getElementById('warn-banner');
-      const envMeta = document.getElementById('env-meta');
-      const inviteLink = document.getElementById('invite-link');
-      const startBtn = document.getElementById('start-btn');
-      const doneBanner = document.getElementById('done-banner');
+  <footer class="foot">
+    <span>ytm-cord · GPL-3.0-only · Powered by ytm-engine &amp; Songbird</span>
+    <span class="mono" id="log-path-label">Right-click tray icon to reopen anytime</span>
+  </footer>
+</div>
 
-      toggleBtn.addEventListener('click', function () {
-        const hidden = tokenInput.type === 'password';
-        tokenInput.type = hidden ? 'text' : 'password';
-        toggleBtn.textContent = hidden ? 'Hide' : 'Show';
-      });
+<script>
+const HAS_IPC = Boolean(window.ipc && typeof window.ipc.postMessage === 'function');
+let ipcSeq = 1;
+const ipcPending = new Map();
 
-      fetch('/api/status')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) {
-          if (!data) return;
-          if (data.autostart_enabled) {
-            autostartInput.checked = true;
-          }
-          if (!data.autostart_supported) {
-            autostartInput.disabled = true;
-            autostartInput.checked = false;
-          }
-        })
-        .catch(function () {});
+window.__ytmIpcResolve = (id, payload) => {
+  const entry = ipcPending.get(id);
+  if (!entry) return;
+  ipcPending.delete(id);
+  entry.resolve(payload);
+};
 
-      form.addEventListener('submit', async function (ev) {
-        ev.preventDefault();
-        errorBanner.classList.remove('visible');
-        errorBanner.textContent = '';
-        warnBanner.classList.remove('visible');
-        warnBanner.textContent = '';
+function callBackend(action, payload = {}) {
+  if (HAS_IPC) {
+    return new Promise((resolve, reject) => {
+      const id = ipcSeq++;
+      ipcPending.set(id, { resolve, reject });
+      window.ipc.postMessage(JSON.stringify({ id, action, payload }));
+    });
+  }
+  const map = {
+    get_state: ['/api/status', 'GET'],
+    verify_save: ['/api/verify', 'POST'],
+    done: ['/api/done', 'POST'],
+  };
+  const [url, method] = map[action] || ['/api/status', 'GET'];
+  return fetch(url, {
+    method,
+    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+    body: method === 'POST' ? JSON.stringify(payload) : undefined,
+  }).then((r) => r.json());
+}
 
-        verifyBtn.disabled = true;
-        verifyBtn.textContent = 'Verifying with Discord...';
+window.__ytmPushStatus = (st) => applyRuntimeStatus(st);
+window.__ytmSelectTab = (tabName) => selectTab(tabName);
 
-        try {
-          const res = await fetch('/api/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              token: tokenInput.value,
-              guild_id: guildInput.value.trim() || null,
-              autostart: autostartInput.checked,
-              sponsorblock: sponsorblockInput.checked
-            })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.ok) {
-            throw new Error(data.error || ('Verification failed (HTTP ' + res.status + ')'));
-          }
+let currentAppId = null;
+let currentInviteUrl = '';
+const TAPE_FRAMES = ['|(o)======(o)|', '|(*)======(o)|', '|(o)======(*)|', '|(*)======(*)|'];
+let tapeTick = 0;
+let tapeTimer = null;
 
-          okBanner.textContent = 'Verified bot: ' + data.bot_name;
-          envMeta.textContent = data.env_path ? ('Saved .env to: ' + data.env_path) : 'Saved .env configuration.';
-          if (data.autostart_warning) {
-            warnBanner.textContent = 'Auto-start note: ' + data.autostart_warning;
-            warnBanner.classList.add('visible');
-          }
-          inviteLink.href = data.invite_url;
-          resultCard.classList.add('visible');
-          resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } catch (err) {
-          errorBanner.textContent = err.message || String(err);
-          errorBanner.classList.add('visible');
-        } finally {
-          verifyBtn.disabled = false;
-          verifyBtn.textContent = 'Verify & Save Configuration';
-        }
-      });
+function setTapeSpin(active) {
+  const el = document.getElementById('tape-anim');
+  if (!el) return;
+  if (active && !tapeTimer) {
+    tapeTimer = setInterval(() => {
+      tapeTick = (tapeTick + 1) % TAPE_FRAMES.length;
+      el.textContent = TAPE_FRAMES[tapeTick];
+    }, 320);
+  } else if (!active && tapeTimer) {
+    clearInterval(tapeTimer);
+    tapeTimer = null;
+    el.textContent = '|(o)======(o)|';
+  }
+}
 
-      startBtn.addEventListener('click', async function () {
-        startBtn.disabled = true;
-        startBtn.textContent = 'Starting bot...';
-        try {
-          const res = await fetch('/api/done', { method: 'POST' });
-          const data = await res.json();
-          if (!res.ok || !data.ok) {
-            throw new Error(data.error || 'Could not start bot.');
-          }
-          doneBanner.textContent = 'ytm-cord is connecting to Discord. You can close this browser tab.';
-          doneBanner.classList.add('visible');
-          startBtn.textContent = 'Bot Started';
-        } catch (err) {
-          errorBanner.textContent = err.message || String(err);
-          errorBanner.classList.add('visible');
-          startBtn.disabled = false;
-          startBtn.textContent = 'Start Bot';
-        }
-      });
-    })();
-  </script>
+function selectTab(name) {
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.setAttribute('aria-selected', String(t.dataset.tab === name));
+  });
+  document.querySelectorAll('.panel').forEach((p) => {
+    p.hidden = p.dataset.panel !== name;
+  });
+}
+
+document.querySelectorAll('.tab').forEach((t) => {
+  t.addEventListener('click', () => selectTab(t.dataset.tab));
+});
+
+function applyRuntimeStatus(st) {
+  if (!st) return;
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  dot.className = 'dot';
+  if (st.state === 'online') {
+    dot.classList.add('is-online');
+    txt.textContent = `Online · ${st.bot_name || 'ytm-cord'} (${st.guild_count || 0} servers)`;
+    setTapeSpin(true);
+  } else if (st.state === 'connecting') {
+    dot.classList.add('is-busy');
+    txt.textContent = 'Connecting to Discord...';
+    setTapeSpin(true);
+  } else if (st.state === 'error') {
+    dot.classList.add('is-warn');
+    txt.textContent = st.detail || 'Error';
+    setTapeSpin(false);
+  } else {
+    dot.classList.add('is-warn');
+    txt.textContent = 'Setup required';
+    setTapeSpin(false);
+  }
+  if (st.app_id) {
+    currentAppId = st.app_id;
+    updateInviteDisplay(st.bot_name || 'ytm-cord');
+  }
+  if (st.env_path) {
+    document.getElementById('env-path-label').textContent = st.env_path;
+  }
+  if (st.log_path) {
+    document.getElementById('log-path-label').textContent = `Log: ${st.log_path}`;
+  }
+}
+
+function updateInviteDisplay(botName) {
+  if (!currentAppId) return;
+  const embeds = document.getElementById('include-embeds').checked;
+  const perms = embeds ? 3165184 : 3147776;
+  currentInviteUrl = `https://discord.com/oauth2/authorize?client_id=${currentAppId}&permissions=${perms}&integration_type=0&scope=bot+applications.commands`;
+  document.getElementById('invite-url-box').textContent = currentInviteUrl;
+  document.getElementById('verified-app-label').textContent = `Verified: ${botName} (App ID: ${currentAppId})`;
+  document.getElementById('invite-open-btn').disabled = false;
+  document.getElementById('invite-copy-btn').disabled = false;
+  document.getElementById('launch-bot-btn').disabled = false;
+  document.getElementById('st-1').className = 'step-chip is-done';
+  document.getElementById('st-2').className = 'step-chip is-done';
+  document.getElementById('st-3').className = 'step-chip is-active';
+}
+
+function showBanner(id, ok, msg) {
+  const el = document.getElementById(id);
+  el.hidden = false;
+  el.className = 'banner ' + (ok ? 'is-ok' : 'is-err');
+  el.textContent = msg;
+}
+
+function collectPayload() {
+  return {
+    token: document.getElementById('token-input').value.trim(),
+    guild_id: document.getElementById('guild-input').value.trim() || null,
+    default_volume_percent: Number(document.getElementById('vol-range').value) || 100,
+    idle_timeout_secs: Math.max(0, Number(document.getElementById('idle-input').value) || 0),
+    sponsorblock: document.getElementById('sponsorblock-check').checked,
+    ytm_data_dir: document.getElementById('datadir-input').value.trim() || null,
+    rust_log: document.getElementById('log-input').value.trim() || null,
+    autostart: document.getElementById('autostart-check').checked,
+    include_embeds: document.getElementById('include-embeds').checked,
+  };
+}
+
+document.getElementById('toggle-token-btn').addEventListener('click', (e) => {
+  const inp = document.getElementById('token-input');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  e.target.textContent = show ? 'Hide' : 'Show';
+});
+
+document.getElementById('vol-range').addEventListener('input', (e) => {
+  document.getElementById('vol-label').textContent = `${e.target.value}%`;
+});
+
+document.getElementById('include-embeds').addEventListener('change', () => {
+  if (currentAppId) updateInviteDisplay(document.getElementById('verified-app-label').textContent.replace('Verified: ', '').split(' (')[0]);
+});
+
+document.getElementById('open-portal-btn').addEventListener('click', () => {
+  const url = 'https://discord.com/developers/applications';
+  if (HAS_IPC) callBackend('open_url', { url });
+  else window.open(url, '_blank', 'noopener,noreferrer');
+});
+
+document.getElementById('verify-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('verify-btn');
+  btn.disabled = true;
+  btn.textContent = 'Verifying...';
+  try {
+    const res = await callBackend('verify_save', collectPayload());
+    if (!res.ok) {
+      showBanner('verify-banner', false, res.error || 'Token verification failed.');
+    } else {
+      const m = res.invite_url && res.invite_url.match(/client_id=(\d+)/);
+      if (m) currentAppId = m[1];
+      updateInviteDisplay(res.bot_name || 'ytm-cord');
+      let note = `Connected as ${res.bot_name}. Saved .env${res.env_path ? ' at ' + res.env_path : ''}.`;
+      if (res.autostart_warning) note += ` Auto-start note: ${res.autostart_warning}`;
+      showBanner('verify-banner', true, note);
+    }
+  } catch (err) {
+    showBanner('verify-banner', false, String(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Verify & Save';
+  }
+});
+
+document.getElementById('invite-open-btn').addEventListener('click', () => {
+  if (!currentInviteUrl) return;
+  if (HAS_IPC) callBackend('open_url', { url: currentInviteUrl });
+  else window.open(currentInviteUrl, '_blank', 'noopener,noreferrer');
+});
+
+document.getElementById('invite-copy-btn').addEventListener('click', async (e) => {
+  if (!currentInviteUrl) return;
+  try { await navigator.clipboard.writeText(currentInviteUrl); } catch {}
+  e.target.textContent = 'Copied';
+  setTimeout(() => { e.target.textContent = 'Copy Invite URL'; }, 1500);
+});
+
+document.getElementById('launch-bot-btn').addEventListener('click', async () => {
+  await callBackend('done', collectPayload());
+  document.getElementById('st-3').className = 'step-chip is-done';
+});
+
+document.getElementById('save-settings-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('save-settings-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    const res = await callBackend('verify_save', collectPayload());
+    if (!res.ok) {
+      showBanner('settings-banner', false, res.error || 'Failed to save settings.');
+    } else {
+      await callBackend('restart_bot', {});
+      showBanner('settings-banner', true, 'Settings saved and bot restarted.');
+    }
+  } catch (err) {
+    showBanner('settings-banner', false, String(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Settings & Restart Bot';
+  }
+});
+
+document.getElementById('hide-tray-btn').addEventListener('click', () => {
+  if (HAS_IPC) callBackend('hide_window', {});
+});
+
+document.getElementById('open-log-btn').addEventListener('click', () => {
+  if (HAS_IPC) callBackend('open_log', {});
+});
+
+document.getElementById('restart-bot-btn').addEventListener('click', () => {
+  if (HAS_IPC) callBackend('restart_bot', {});
+});
+
+(async function hydrate() {
+  try {
+    const st = await callBackend('get_state', {});
+    if (st.snapshot) {
+      const s = st.snapshot;
+      if (s.token) document.getElementById('token-input').value = s.token;
+      if (s.guild_id) document.getElementById('guild-input').value = s.guild_id;
+      document.getElementById('vol-range').value = s.default_volume_percent ?? 100;
+      document.getElementById('vol-label').textContent = `${document.getElementById('vol-range').value}%`;
+      document.getElementById('idle-input').value = s.idle_timeout_secs ?? 300;
+      document.getElementById('sponsorblock-check').checked = s.sponsorblock_enabled ?? true;
+      if (s.ytm_data_dir) document.getElementById('datadir-input').value = s.ytm_data_dir;
+      if (s.rust_log) document.getElementById('log-input').value = s.rust_log;
+    }
+    if (typeof st.autostart_enabled === 'boolean') {
+      document.getElementById('autostart-check').checked = st.autostart_enabled;
+    }
+    if (st.autostart_supported === false) {
+      document.getElementById('autostart-row').hidden = true;
+    }
+    if (st.runtime) applyRuntimeStatus(st.runtime);
+  } catch {}
+})();
+</script>
 </body>
 </html>
