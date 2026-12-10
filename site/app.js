@@ -1,15 +1,42 @@
-// Client-side interactivity for ytm-cord:
-// 1. Discord Command & Signal-Chain Pipeline Simulator
-// 2. Client-Side OAuth2 Discord Invite Link Generator
+// ytm-cord retro-pixel Discord interactive deck
+
+const HERO_TRACKS = [
+  {
+    cmd: 'daft punk around the world',
+    kicker: 'Now Playing · VISIONOS itag 251',
+    title: 'Around the World',
+    artist: 'Daft Punk',
+    duration: '7:09',
+    album: 'Homework',
+    foot: '4 parallel range workers · DAVE E2EE active',
+  },
+  {
+    cmd: 'https://music.youtube.com/watch?v=4xDzrJKXOOY',
+    kicker: 'Now Playing · HLS fallback itag 234',
+    title: 'Synthwave Radio (24/7 Mix)',
+    artist: 'Lofi Girl Synthwave',
+    duration: 'Live',
+    album: 'YouTube Music Stream',
+    foot: 'Lazy YtmCompose · AudioStream active',
+  },
+  {
+    cmd: 'nujabes feather',
+    kicker: 'Now Playing · VISIONOS itag 251',
+    title: 'Feather (feat. Cise Starr)',
+    artist: 'Nujabes',
+    duration: '2:55',
+    album: 'Modal Soul',
+    foot: 'SponsorBlock checked · 0 skip segments',
+  },
+];
 
 const COMMAND_DATA = {
   play: {
     invocation: '/play query: daft punk around the world',
     statusTag: 'Track active in General VC',
-    telemetry: 'VISIONOS itag 251 (Opus) · 48 kHz stereo',
+    telemetry: 'VISIONOS itag 251 (Opus) · 48 kHz',
     author: 'Now Playing',
     title: 'Around the World',
-    url: 'https://music.youtube.com/watch?v=K0HSD_i2DvA',
     fields: [
       { k: 'Artist', v: 'Daft Punk' },
       { k: 'Duration', v: '7:09' },
@@ -19,18 +46,18 @@ const COMMAND_DATA = {
   },
   search: {
     invocation: '/search query: midnight city',
-    statusTag: 'Awaiting interactive selection (60s)',
-    telemetry: 'WEB_REMIX search_songs · top 5 results',
+    statusTag: 'Awaiting selection (60s)',
+    telemetry: 'WEB_REMIX search_songs · top 5',
     author: 'ytm-cord Search',
     title: 'Search results for "midnight city"',
     results: [
       { title: 'Midnight City', artist: 'M83', duration: '4:03', album: "Hurry Up, We're Dreaming" },
-      { title: 'Midnight City (Eric Prydz Remix)', artist: 'M83', duration: '6:01', album: 'Midnight City' },
+      { title: 'Midnight City (Remix)', artist: 'M83', duration: '6:01', album: 'Midnight City' },
       { title: 'Wait', artist: 'M83', duration: '5:43', album: "Hurry Up, We're Dreaming" },
       { title: 'Reunion', artist: 'M83', duration: '3:55', album: "Hurry Up, We're Dreaming" },
       { title: 'Steve McQueen', artist: 'M83', duration: '3:48', album: "Hurry Up, We're Dreaming" },
     ],
-    footer: 'Select a track within 60 seconds to play or enqueue it.',
+    footer: 'Pick a track below to simulate queuing it.',
   },
   queue: {
     invocation: '/queue page: 1',
@@ -49,10 +76,10 @@ const COMMAND_DATA = {
   nowplaying: {
     invocation: '/nowplaying',
     statusTag: 'Playing via Songbird + davey E2EE',
-    telemetry: 'RawAdapter 48 kHz PCM · 4 range workers',
+    telemetry: 'RawAdapter f32 PCM · 4 range workers',
     author: 'Now Playing',
     title: 'Midnight City',
-    progress: '▬▬▬▬▬▬🔘───────── `1:42` / `4:03`',
+    progress: '[██████░░░░░░░░░░]  1:42 / 4:03',
     fields: [
       { k: 'Artist', v: 'M83' },
       { k: 'Requested by', v: '@maya' },
@@ -60,24 +87,106 @@ const COMMAND_DATA = {
     ],
     footer: 'Loop: Off · Radio: On · Elapsed: 1:42',
   },
+  skip: {
+    invocation: '/skip count: 1',
+    statusTag: 'Advanced via TrackEvent::End',
+    telemetry: 'UUID guard matched · next track popped',
+    author: 'Skipped Track',
+    title: 'Started: Genesis',
+    fields: [
+      { k: 'Artist', v: 'Justice' },
+      { k: 'Duration', v: '3:54' },
+      { k: 'Album', v: 'Cross' },
+    ],
+    footer: 'Remaining in queue: 1 track · Requested by @alex',
+  },
   radio: {
     invocation: '/radio enabled: true',
-    statusTag: 'Autoplay radio active on queue end',
+    statusTag: 'Autoplay radio active',
     telemetry: 'ytm::radio seed · continuous queue',
     author: 'Autoplay Radio',
     title: 'Autoplay radio is now enabled',
     desc: 'When GuildState::queue empties after the active track finishes, ytm-engine fetches related YouTube Music tracks via ytm::radio.',
     radioTrack: 'Nightcall — Kavinsky (4:18)',
-    footer: 'Idle disconnect timer (300s) starts only if radio is off.',
+    footer: 'Idle disconnect timer (300s) waits while radio is active.',
   },
 };
 
+function initMobileNav() {
+  const toggle = document.getElementById('nav-toggle');
+  const drawer = document.getElementById('mobile-drawer');
+  if (!toggle || !drawer) return;
+
+  toggle.addEventListener('click', () => {
+    const open = drawer.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  drawer.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      drawer.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    });
+  });
+}
+
+function initHeroDeck() {
+  const toggleBtn = document.getElementById('hero-toggle-btn');
+  const nextBtn = document.getElementById('hero-next-btn');
+  const eq = document.getElementById('hero-eq');
+  const tape = document.getElementById('hero-tape');
+  const vcLabel = document.getElementById('hero-vc-label');
+  const slash = document.getElementById('hero-slash');
+  const kicker = document.getElementById('hero-embed-kicker');
+  const title = document.getElementById('hero-embed-title');
+  const artist = document.getElementById('hero-artist');
+  const duration = document.getElementById('hero-duration');
+  const album = document.getElementById('hero-album');
+  const foot = document.getElementById('hero-foot');
+  if (!toggleBtn || !nextBtn || !tape) return;
+
+  let playing = true;
+  let trackIdx = 0;
+
+  function renderDeck() {
+    const t = HERO_TRACKS[trackIdx];
+    slash.innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = '/play';
+    slash.append(b, ` ${t.cmd}`);
+    kicker.textContent = t.kicker;
+    title.textContent = t.title;
+    artist.textContent = t.artist;
+    duration.textContent = t.duration;
+    album.textContent = t.album;
+    foot.textContent = t.foot;
+
+    eq.classList.toggle('is-paused', !playing);
+    toggleBtn.textContent = playing ? 'Pause' : 'Resume';
+    vcLabel.textContent = playing ? 'Connected: General VC' : 'Paused: General VC';
+    tape.textContent = playing
+      ? '+----------------+\n| YTM-CORD  TAPE |\n|  (o)======(o)  |\n|  [■]  PLAYING  |\n+----------------+'
+      : '+----------------+\n| YTM-CORD  TAPE |\n|  (o)------(o)  |\n|  [||] PAUSED   |\n+----------------+';
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    playing = !playing;
+    renderDeck();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    trackIdx = (trackIdx + 1) % HERO_TRACKS.length;
+    playing = true;
+    renderDeck();
+  });
+}
+
 function initSimulator() {
-  const buttons = [...document.querySelectorAll('.sim-cmd')];
+  const buttons = [...document.querySelectorAll('.cmd-key')];
   const output = document.getElementById('sim-discord-output');
   const statusTag = document.getElementById('sim-status-tag');
   const telemetry = document.getElementById('sim-telemetry');
-  const stages = [...document.querySelectorAll('#pipeline-steps .pipe-step')];
+  const stages = [...document.querySelectorAll('#pipeline-steps .pipe-item')];
   if (!buttons.length || !output) return;
 
   let radioEnabled = true;
@@ -111,7 +220,22 @@ function initSimulator() {
       }
     };
     step();
-    stageTimer = setInterval(step, 170);
+    stageTimer = setInterval(step, 150);
+  }
+
+  function renderFields(entries) {
+    const grid = document.createElement('div');
+    grid.className = 'disc-embed__grid';
+    entries.forEach((f) => {
+      const box = document.createElement('div');
+      const k = document.createElement('span');
+      k.textContent = f.k;
+      const v = document.createElement('b');
+      v.textContent = f.v;
+      box.append(k, v);
+      grid.append(box);
+    });
+    return grid;
   }
 
   function renderCommand(cmdKey, pickedTrack) {
@@ -134,61 +258,50 @@ function initSimulator() {
     cmdSpan.textContent = data.invocation;
     invoke.append(user, used, cmdSpan);
 
-    const msg = document.createElement('div');
-    msg.className = 'disc-msg';
+    const wrap = document.createElement('div');
 
-    const botHead = document.createElement('div');
-    botHead.className = 'disc-bot-head';
+    const botRow = document.createElement('div');
+    botRow.className = 'disc-bot-row';
+    const avatar = document.createElement('span');
+    avatar.className = 'disc-bot-avatar';
+    avatar.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="2" fill="#fff"/><rect x="2" y="5" width="2" height="6" fill="#fff"/><rect x="12" y="5" width="2" height="6" fill="#fff"/></svg>';
     const botName = document.createElement('span');
     botName.className = 'disc-bot-name';
     botName.textContent = 'ytm-cord';
     const appTag = document.createElement('span');
     appTag.className = 'disc-app-tag';
     appTag.textContent = 'APP';
-    botHead.append(botName, appTag);
+    botRow.append(avatar, botName, appTag);
 
     const embed = document.createElement('div');
     embed.className = 'disc-embed';
 
     if (cmdKey === 'search' && pickedTrack) {
-      const auth = document.createElement('div');
-      auth.className = 'disc-embed__author';
-      auth.textContent = 'Now Playing';
+      const kicker = document.createElement('div');
+      kicker.className = 'disc-embed__kicker';
+      kicker.textContent = 'Now Playing';
       const title = document.createElement('div');
       title.className = 'disc-embed__title';
       title.textContent = pickedTrack.title;
-      const fields = document.createElement('div');
-      fields.className = 'disc-fields';
-      [
+      const fields = renderFields([
         { k: 'Artist', v: pickedTrack.artist },
         { k: 'Duration', v: pickedTrack.duration },
         { k: 'Album', v: pickedTrack.album },
-      ].forEach((f) => {
-        const box = document.createElement('div');
-        box.className = 'disc-field';
-        const k = document.createElement('span');
-        k.className = 'disc-field__k';
-        k.textContent = f.k;
-        const v = document.createElement('span');
-        v.className = 'disc-field__v';
-        v.textContent = f.v;
-        box.append(k, v);
-        fields.append(box);
-      });
+      ]);
       const foot = document.createElement('div');
-      foot.className = 'disc-embed__footer';
+      foot.className = 'disc-embed__foot';
       foot.textContent = 'Selected from /search menu · Stream active in General VC';
-      embed.append(auth, title, fields, foot);
+      embed.append(kicker, title, fields, foot);
       statusTag.textContent = `Playing ${pickedTrack.title} in General VC`;
     } else if (cmdKey === 'search') {
-      const auth = document.createElement('div');
-      auth.className = 'disc-embed__author';
-      auth.textContent = data.author;
+      const kicker = document.createElement('div');
+      kicker.className = 'disc-embed__kicker';
+      kicker.textContent = data.author;
       const title = document.createElement('div');
       title.className = 'disc-embed__title';
       title.textContent = data.title;
       const list = document.createElement('div');
-      list.className = 'disc-interactive-list';
+      list.className = 'disc-pick-list';
       data.results.forEach((item, idx) => {
         const pick = document.createElement('button');
         pick.type = 'button';
@@ -196,6 +309,7 @@ function initSimulator() {
         const left = document.createElement('span');
         left.textContent = `${idx + 1}. ${item.title} — ${item.artist}`;
         const right = document.createElement('span');
+        right.className = 'mono';
         right.textContent = item.duration;
         pick.append(left, right);
         pick.addEventListener('click', () => {
@@ -205,48 +319,54 @@ function initSimulator() {
         list.append(pick);
       });
       const foot = document.createElement('div');
-      foot.className = 'disc-embed__footer';
+      foot.className = 'disc-embed__foot';
       foot.textContent = data.footer;
-      embed.append(auth, title, list, foot);
+      embed.append(kicker, title, list, foot);
     } else if (cmdKey === 'queue') {
-      const auth = document.createElement('div');
-      auth.className = 'disc-embed__author';
-      auth.textContent = data.author;
+      const kicker = document.createElement('div');
+      kicker.className = 'disc-embed__kicker';
+      kicker.textContent = data.author;
       const title = document.createElement('div');
       title.className = 'disc-embed__title';
       title.textContent = data.title;
       const now = document.createElement('div');
-      now.className = 'disc-embed__desc';
+      now.className = 'mono';
+      now.style.fontSize = '12.5px';
       now.textContent = `Now Playing: ${data.nowPlaying}`;
       const list = document.createElement('div');
-      list.className = 'disc-embed__desc';
+      list.style.display = 'grid';
+      list.style.gap = '4px';
+      list.style.fontSize = '13px';
+      list.style.color = 'var(--ink-2)';
       data.upNext.forEach((line) => {
         const row = document.createElement('div');
         row.textContent = line;
         list.append(row);
       });
       const foot = document.createElement('div');
-      foot.className = 'disc-embed__footer';
+      foot.className = 'disc-embed__foot';
       foot.textContent = data.footer;
-      embed.append(auth, title, now, list, foot);
+      embed.append(kicker, title, now, list, foot);
     } else if (cmdKey === 'radio') {
-      const auth = document.createElement('div');
-      auth.className = 'disc-embed__author';
-      auth.textContent = data.author;
+      const kicker = document.createElement('div');
+      kicker.className = 'disc-embed__kicker';
+      kicker.textContent = data.author;
       const title = document.createElement('div');
       title.className = 'disc-embed__title';
       title.textContent = radioEnabled ? 'Autoplay radio is now enabled' : 'Autoplay radio is now disabled';
       const desc = document.createElement('div');
-      desc.className = 'disc-embed__desc';
+      desc.style.fontSize = '13px';
+      desc.style.color = 'var(--ink-2)';
       desc.textContent = data.desc;
       const bar = document.createElement('div');
       bar.className = 'disc-radio-bar';
       const nextText = document.createElement('span');
-      nextText.className = 't-small';
-      nextText.textContent = radioEnabled ? `Next radio seed: ${data.radioTrack}` : 'Queue stops after current track';
+      nextText.className = 'mono';
+      nextText.style.fontSize = '12px';
+      nextText.textContent = radioEnabled ? `Next seed: ${data.radioTrack}` : 'Queue stops after current track';
       const toggle = document.createElement('button');
       toggle.type = 'button';
-      toggle.className = 'btn btn--secondary';
+      toggle.className = 'btn btn--secondary btn--sm';
       toggle.textContent = radioEnabled ? 'Disable radio' : 'Enable radio';
       toggle.addEventListener('click', () => {
         radioEnabled = !radioEnabled;
@@ -255,45 +375,32 @@ function initSimulator() {
       });
       bar.append(nextText, toggle);
       const foot = document.createElement('div');
-      foot.className = 'disc-embed__footer';
+      foot.className = 'disc-embed__foot';
       foot.textContent = data.footer;
-      embed.append(auth, title, desc, bar, foot);
+      embed.append(kicker, title, desc, bar, foot);
     } else {
-      const auth = document.createElement('div');
-      auth.className = 'disc-embed__author';
-      auth.textContent = data.author;
+      const kicker = document.createElement('div');
+      kicker.className = 'disc-embed__kicker';
+      kicker.textContent = data.author;
       const title = document.createElement('div');
       title.className = 'disc-embed__title';
       title.textContent = data.title;
-      embed.append(auth, title);
+      embed.append(kicker, title);
       if (data.progress) {
         const prog = document.createElement('div');
         prog.className = 'disc-progress';
         prog.textContent = data.progress;
         embed.append(prog);
       }
-      const fields = document.createElement('div');
-      fields.className = 'disc-fields';
-      data.fields.forEach((f) => {
-        const box = document.createElement('div');
-        box.className = 'disc-field';
-        const k = document.createElement('span');
-        k.className = 'disc-field__k';
-        k.textContent = f.k;
-        const v = document.createElement('span');
-        v.className = 'disc-field__v';
-        v.textContent = f.v;
-        box.append(k, v);
-        fields.append(box);
-      });
+      const fields = renderFields(data.fields);
       const foot = document.createElement('div');
-      foot.className = 'disc-embed__footer';
+      foot.className = 'disc-embed__foot';
       foot.textContent = data.footer;
       embed.append(fields, foot);
     }
 
-    msg.append(botHead, embed);
-    output.append(invoke, msg);
+    wrap.append(botRow, embed);
+    output.append(invoke, wrap);
   }
 
   buttons.forEach((btn) => {
@@ -307,6 +414,22 @@ function initSimulator() {
   renderCommand('play');
 }
 
+function initReferenceTabs() {
+  const tabs = [...document.querySelectorAll('.cmd-tab')];
+  const panels = [...document.querySelectorAll('.cmd-panel')];
+  if (!tabs.length || !panels.length) return;
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.dataset.tab;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      panels.forEach((p) => {
+        p.hidden = p.dataset.panel !== key;
+      });
+    });
+  });
+}
+
 function initInviteBuilder() {
   const input = document.getElementById('app-id-input');
   const sampleBtn = document.getElementById('app-id-sample');
@@ -317,8 +440,6 @@ function initInviteBuilder() {
   const hint = document.getElementById('app-id-hint');
   if (!input || !urlBox || !openLink || !copyBtn) return;
 
-  // Base permissions: Connect (1048576) + Speak (2097152) + Send Messages (2048) = 3147776
-  // Optional rich embeds: + View Channels (1024) + Embed Links (16384) = 3165184
   const BASE_PERMS = 3147776;
   const EMBED_EXTRA = 1024 + 16384;
   const SAMPLE_ID = '1340928174650912768';
@@ -379,5 +500,8 @@ function initInviteBuilder() {
   update();
 }
 
+initMobileNav();
+initHeroDeck();
 initSimulator();
+initReferenceTabs();
 initInviteBuilder();
