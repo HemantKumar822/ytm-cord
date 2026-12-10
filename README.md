@@ -1,101 +1,214 @@
 <div align="center">
   <h1>ytm-cord</h1>
-  <p><strong>A lightweight, browserless, open-source Discord music bot in Rust.</strong></p>
-  <p>Powered by <a href="https://github.com/grapedjuice/ytm-rs"><code>ytm-rs</code></a>'s YouTube Music engine and <a href="https://github.com/serenity-rs/songbird"><code>songbird</code></a> with DAVE E2EE. No Electron, no headless browser, and no screen-sharing workarounds.</p>
+  <p><strong>A headless Discord music bot in Rust powered by YouTube Music and Songbird with DAVE E2EE.</strong></p>
+
+  <p>
+    <a href="https://hemantkumar822.github.io/ytm-cord/"><strong>Website</strong></a> ·
+    <a href="https://github.com/HemantKumar822/ytm-cord/releases/latest"><strong>Download Latest Release</strong></a> ·
+    <a href="https://github.com/HemantKumar822/ytm-cord"><strong>GitHub</strong></a>
+  </p>
 
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-edition%202024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust Edition 2024"></a>
     <a href="https://github.com/serenity-rs/songbird"><img src="https://img.shields.io/badge/Songbird-0.6.1%20%2B%20DAVE%20E2EE-5865f2?style=flat-square&logo=discord&logoColor=white" alt="Songbird + DAVE E2EE"></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-333?style=flat-square" alt="Platforms: Windows, Linux, macOS">
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/HemantKumar822/ytm-cord?style=flat-square&color=333" alt="License: GPL-3.0"></a>
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-2b2d31?style=flat-square" alt="Platforms: Windows, Linux, macOS">
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/HemantKumar822/ytm-cord?style=flat-square&color=2b2d31" alt="License: GPL-3.0"></a>
     <a href="https://github.com/HemantKumar822/ytm-cord/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HemantKumar822/ytm-cord/ci.yml?branch=main&style=flat-square&label=CI" alt="GitHub CI"></a>
   </p>
 
   <p>
-    <a href="#why-ytm-cord">Why ytm-cord</a> ·
+    <a href="#quick-start">Quick Start</a> ·
     <a href="#features">Features</a> ·
-    <a href="#discord-bot-setup">Discord Bot Setup</a> ·
-    <a href="#build--run">Build &amp; Run</a> ·
     <a href="#slash-commands">Slash Commands</a> ·
-    <a href="#acknowledgements">Acknowledgements</a>
+    <a href="#configuration-and-cli-reference">Configuration &amp; CLI</a> ·
+    <a href="#architecture">Architecture</a> ·
+    <a href="#building-from-source">Build from Source</a> ·
+    <a href="#security-and-privacy">Security &amp; Privacy</a> ·
+    <a href="#acknowledgements">Credits</a>
   </p>
 </div>
 
 ---
 
-## Why ytm-cord
+## Contents
 
-Most self-hosted music setups rely on Electron wrappers, headless browsers, or external `yt-dlp` subprocess pipelines. **`ytm-cord`** takes the pure audio-streaming core of [`grapedjuice/ytm-rs`](https://github.com/grapedjuice/ytm-rs) into a headless library crate (`ytm-engine`) and wires it directly to Discord voice channels via `serenity`, `poise`, and `songbird`.
+- [Quick Start](#quick-start)
+- [Features](#features)
+- [Slash Commands](#slash-commands)
+- [Configuration and CLI Reference](#configuration-and-cli-reference)
+- [Architecture](#architecture)
+- [Building from Source](#building-from-source)
+- [Security and Privacy](#security-and-privacy)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
 
-- **Zero desktop or GUI bloat:** Strips out `egui`, `eframe`, `wgpu`, `openh264`, `wry`, `tao`, `cpal`, AirPlay/Chromecast, and system-tray crates.
-- **Native Rust streaming pipeline:** Resolves YouTube Music tracks and streams audio natively in memory using parallel HTTP range workers and pure-Rust decoders (`symphonia`, `rusty-opus`, `rodio`, `mpeg2ts-reader`).
-- **Ready for modern Discord voice:** Supports Discord's mandatory **DAVE** end-to-end voice encryption (`davey`) out of the box through `songbird 0.6.1`.
+---
 
-### Architecture
+## Quick Start
 
-```text
-Discord User (/play, /skip, /queue, ...)
-        │
-        ▼
-┌───────────────────────────────────────────────────────────┐
-│  Poise + Serenity Gateway (crates/bot)                    │
-│  - Slash command handlers (commands/*.rs)                 │
-│  - Per-guild GuildState (single-source-of-truth queue)    │
-└───────┬───────────────────────────────────┬───────────────┘
-        │ Search / URL / Playlist           │ Voice join & enqueue
-        ▼                                   ▼
-┌───────────────────────┐       ┌───────────────────────────┐
-│  ytm-engine           │       │  Songbird Voice Driver    │
-│  - link::parse        │──────▶│  - handler.play_input()   │
-│  - ytm::{search, ...} │Track  │  - YtmCompose (lazy!)     │
-│  - WEB_REMIX InnerTube│       │    └─ create_async()      │
-└───────────────────────┘       │       ├─ innertube resolve│
-                                │       ├─ parallel range   │
-                                │       │  buffer (stream)  │
-                                │       ├─ TrackDecoder     │
-                                │       └─ RawAdapter(sr,ch)│
-                                │  - Opus encode + DAVE E2EE│
-                                └───────────────────────────┘
-                                            │
-                                            ▼
-                                 Discord Voice Channel (UDP)
-```
+No coding or Rust toolchain required. Pre-built binaries for Windows, Linux, and macOS are published on [GitHub Releases](https://github.com/HemantKumar822/ytm-cord/releases/latest).
 
-1. **Slash commands** hit `poise` handlers in `crates/bot`, which parse URLs or search YouTube Music via `ytm-engine` (`WEB_REMIX` InnerTube API) and store lightweight track metadata in `GuildState`.
-2. **Lazy resolution (`YtmCompose`)** implements `songbird::input::Compose`, resolving stream URLs only right before a track plays (`VISIONOS` Opus/AAC → `VISIONOS` HLS → `IOS_PRODUCER` fallback) so queued playlists respond instantly and stream URLs never expire mid-queue.
-3. **Parallel range buffer & decode** downloads chunks concurrently into an in-memory `stream::Shared` buffer, decodes to `f32` PCM via `TrackDecoder` (`OpusSource`, `HlsSource`, or `Mp4Trim`), and feeds `songbird::input::RawAdapter` with the stream's exact sample rate and channel count.
-4. **Songbird** handles resampling to 48 kHz, Opus encoding, and DAVE E2EE (`davey`) before sending audio over UDP.
+| Platform | Binary | Notes |
+| :--- | :--- | :--- |
+| Windows (x86_64) | `ytm-cord-windows-x86_64.exe` | Standalone binary with `libopus` statically linked (no MSYS2 or extra DLLs needed) |
+| Linux (x86_64) | `ytm-cord-linux-x86_64` | Requires `libopus` installed on the host (`libopus0` / `libopus-dev`) |
+| macOS (Apple Silicon) | `ytm-cord-macos-arm64` | Requires `opus` installed via Homebrew (`brew install opus`) |
+
+### 1. Download the executable
+
+Download `ytm-cord-windows-x86_64.exe` (or the binary for your OS) from the [latest release](https://github.com/HemantKumar822/ytm-cord/releases/latest) and place it in a folder of your choice.
+
+### 2. Double-click to run the setup wizard
+
+When `ytm-cord` starts without a configured `DISCORD_TOKEN` (missing, blank, or still set to `your_discord_bot_token_here`), it starts a local setup server on `http://127.0.0.1:<port>/` and opens the wizard in your default browser:
+
+1. Follow the on-screen 3-step guide to create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and copy your Bot Token.
+2. Paste your `DISCORD_TOKEN` (plus optional `DISCORD_GUILD_ID` and SponsorBlock preference) and optionally check **Start ytm-cord automatically when Windows logs in (silent background)**.
+3. Click **Verify & Save**. The wizard checks your token against Discord, writes `.env` next to the executable, and generates your **Invite Bot to Server** link.
+4. Invite the bot to your Discord server, then click **Start Bot** to close the setup server and launch the bot in the same process.
+
+If Windows auto-start is enabled, `ytm-cord` registers `"<exe_path>" --background` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, so it starts silently in the background when Windows signs in and stays ready for `/play`.
+
+### 3. Play audio in Discord
+
+Join a voice channel in your server and run `/play <song name or YouTube URL>`.
+
+---
 
 ## Features
 
-- **Direct Discord VC playback:** Streams YouTube Music directly into your voice channel via slash commands.
-- **Zero browser or Electron:** Single lightweight Rust binary with no Chromium, WebView, or external `yt-dlp` dependency.
-- **Lazy playlist & album streaming:** Enqueues albums and long playlists immediately and resolves each track's audio stream on demand.
-- **Rich URL & search support:** Accepts YouTube / YouTube Music URLs (tracks, albums, playlists, shorts, live links, `@handle` links) as well as text search queries (`/play` and interactive `/search`).
-- **SponsorBlock skipping:** Automatically skips crowdsourced non-music segments (intros, sponsors, talking, skits) on music videos when enabled.
-- **Autoplay radio & queue controls:** Keeps the music going with YouTube Music radio (`/radio`), loop modes (`off` / `track` / `queue`), `/shuffle`, `/skip [count]`, `/remove`, `/clear`, `/volume`, and idle auto-disconnect.
-- **DAVE E2EE support:** Full Discord Audio & Video End-to-End Encryption via `songbird 0.6.1` (`davey`).
-- **Cross-platform:** Builds and runs natively on Windows, Linux, and macOS.
+| Area | Capability |
+| :--- | :--- |
+| **Headless Voice Playback** | Streams YouTube Music directly into Discord voice channels through `serenity`, `poise`, and `songbird` with no Electron, Chromium, WebView, or `yt-dlp` subprocesses. |
+| **Discord DAVE E2EE** | Supports Discord Audio & Video End-to-End Encryption (`davey`) out of the box via `songbird 0.6.1`. |
+| **Pure-Rust Decode & Buffering** | Uses parallel HTTP range workers into an in-memory buffer and decodes Opus, MP4/AAC, and MPEG-TS HLS streams via `symphonia`, `rusty-opus`, `rodio`, and `mpeg2ts-reader`. |
+| **Lazy Queue Resolution** | Queues albums and playlists immediately (`YtmCompose`) and resolves stream URLs right before playback (`VISIONOS` Opus/AAC -> `VISIONOS` HLS -> `IOS_PRODUCER` fallback) so links do not expire mid-queue. |
+| **Search & Link Parsing** | Handles song searches, interactive top-5 picking (`/search`), YouTube / YouTube Music watch URLs, `youtu.be` links, albums, playlists, shorts, live links, and `@handle` URLs. |
+| **SponsorBlock Skipping** | Skips crowdsourced non-music segments (intros, sponsors, talking, skits) on music videos when `SPONSORBLOCK_ENABLED=true`. |
+| **Queue & Autoplay Radio** | Includes `/radio` autoplay when the queue ends, `/loop` (`off`, `track`, `queue`), `/shuffle`, `/skip [count]`, `/remove`, `/clear`, `/volume` (`0–150%`), and configurable idle disconnect. |
+| **First-Run Wizard & Auto-Start** | Built-in local browser setup wizard (`--setup`) and optional Windows background auto-start (`--autostart-on`, `--background`). |
 
-## Discord Bot Setup
+---
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
-2. Navigate to the **Bot** tab in the sidebar:
-   - Click **Reset Token** and copy your bot token (`DISCORD_TOKEN`) somewhere safe.
-   - Under **Gateway Intents**, `ytm-cord` only requires the standard non-privileged **`Guilds`** and **`Guild Voice States`** intents (you do **not** need to enable privileged intents like `Message Content`).
-3. Navigate to **OAuth2 › URL Generator**:
-   - Under **Scopes**, check **`bot`** and **`applications.commands`**.
-   - Under **Bot Permissions**, check **`Connect`** and **`Speak`** (plus **`View Channels`**, **`Send Messages`**, and **`Embed Links`** if you want "Now Playing" updates and errors posted in text channels).
-4. Copy the generated URL at the bottom, open it in your browser, and invite the bot to your Discord server.
+## Slash Commands
 
-## Build & Run
+All 15 slash commands run inside guild text channels. Playback and queue controls verify that you are in the same voice channel when the bot is already connected.
+
+| Command | Arguments | Description |
+| :--- | :--- | :--- |
+| `/play` | `<query>` | Parses a YouTube / YouTube Music URL or searches YTM (`search_songs`, falling back to `search_videos`), joins your voice channel, and enqueues the track, album, playlist, or artist top songs. |
+| `/search` | `<query>` | Searches the top 5 tracks and opens an interactive Discord select menu with a Cancel button (60-second timeout). |
+| `/skip` | `[count]` | Skips the current track, or skips `count` tracks ahead in the queue (minimum `1`, default `1`). |
+| `/pause` | — | Pauses the currently playing track. |
+| `/resume` | — | Resumes a paused track. |
+| `/stop` | — | Stops playback, clears the upcoming queue, and disconnects from the voice channel. |
+| `/leave` | — | Cleanly disconnects the bot from the voice channel. |
+| `/volume` | `<percent>` | Sets the server playback volume (`0–150%`) for active and upcoming tracks. |
+| `/radio` | `[enabled]` | Enables or disables YouTube Music autoplay radio when the queue finishes (omit argument to toggle). |
+| `/queue` | `[page]` | Displays the currently playing track and paginated upcoming queue (10 tracks per page) with loop, radio, and volume status. |
+| `/nowplaying` | — | Displays the active track's title, artist, album, thumbnail, live progress bar, loop/radio state, and requester. |
+| `/loop` | `<mode>` | Sets the server repeat mode (`off`, `track`, or `queue`). |
+| `/shuffle` | — | Shuffles all upcoming tracks in the queue (requires at least 2 upcoming tracks). |
+| `/remove` | `<position>` | Removes a single upcoming track at its 1-based queue position. |
+| `/clear` | — | Clears all upcoming tracks from the queue while keeping the current track playing. |
+
+---
+
+## Configuration and CLI Reference
+
+### CLI Flags
+
+Run `ytm-cord --help` to see all supported flags:
+
+| Flag | Behavior |
+| :--- | :--- |
+| `--setup` | Launch the local browser setup wizard (`http://127.0.0.1:<port>/`) to configure or update `.env`. |
+| `--autostart-on` | Register silent background auto-start on Windows login (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` -> `ytm-cord` = `"<exe_path>" --background` via `reg.exe`). |
+| `--autostart-off` | Remove the `ytm-cord` auto-start entry from Windows login. |
+| `--background` | Detach the Windows console window (`FreeConsole` FFI) and append logs to `ytm-cord.log` in `YTM_DATA_DIR` (or next to the executable / current working directory). |
+| `-h`, `--help` | Print help information and exit. |
+| `-V`, `--version` | Print version information (`ytm-cord 0.1.0`) and exit. |
+
+### Environment Variables (`.env`)
+
+`ytm-cord` looks for `.env` next to the running executable first, then falls back to the current working directory. All variables mirror [`.env.example`](.env.example):
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `DISCORD_TOKEN` | **Yes** | — | Discord Bot Token from the Discord Developer Portal. |
+| `DISCORD_GUILD_ID` | No | Unset (global) | Non-zero guild ID for instant slash command registration during development; omit to register globally (may take up to 1 hour to propagate). |
+| `DEFAULT_VOLUME` | No | `100` | Initial server playback volume percentage (`0`–`150`). |
+| `IDLE_TIMEOUT_SECS` | No | `300` | Seconds before leaving an empty or idle voice channel (`0` disables auto-leave). |
+| `SPONSORBLOCK_ENABLED` | No | `true` | Skip non-music segments on music videos via SponsorBlock (`true` / `false`). |
+| `YTM_DATA_DIR` | No | Unset | Directory for caching `ytmapi.json` (`visitor_data`) and storing `ytm-cord.log` in `--background` mode. |
+| `RUST_LOG` | No | `info,ytm_cord=debug` | `tracing_subscriber` log level filter. |
+
+### Manual Discord Developer Portal Setup
+
+If you configure `.env` manually instead of using the setup wizard:
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and create a **New Application**.
+2. Open the **Bot** tab, generate/reset a token, and copy it into `DISCORD_TOKEN` in `.env`.
+   - Under **Gateway Intents**, `ytm-cord` only uses the standard non-privileged **`Guilds`** and **`Guild Voice States`** intents. Privileged intents such as `Message Content` are not required.
+3. Open **OAuth2 > URL Generator**:
+   - **Scopes:** `bot` and `applications.commands`.
+   - **Bot Permissions:** `Connect` and `Speak` (plus `View Channels`, `Send Messages`, and `Embed Links` for text embeds and error replies — combined permission integer `3147776`).
+4. Open the generated URL in your browser to invite the bot to your server.
+
+---
+
+## Architecture
+
+Most self-hosted Discord music bots wrap Electron, run a headless browser, or shell out to `yt-dlp`. `ytm-cord` extracts the audio-streaming core of [`grapedjuice/ytm-rs`](https://github.com/grapedjuice/ytm-rs) into a headless library crate (`crates/ytm-engine`) and connects it directly to Discord voice channels in `crates/bot`.
+
+```text
+Discord User (/play, /skip, /queue, ...)
+        |
+        v
++-----------------------------------------------------------+
+|  Poise + Serenity Gateway (crates/bot)                    |
+|  - Slash command handlers (commands/*.rs)                 |
+|  - Per-guild GuildState (single-source-of-truth queue)    |
++-------+-----------------------------------+---------------+
+        | Search / URL / Playlist           | Voice join & enqueue
+        v                                   v
++-----------------------+       +---------------------------+
+|  ytm-engine           |       |  Songbird Voice Driver    |
+|  - link::parse        |------>|  - handler.play_input()   |
+|  - ytm::{search, ...} | Track |  - YtmCompose (lazy)      |
+|  - WEB_REMIX InnerTube|       |    +- create_async()      |
++-----------------------+       |       +- innertube resolve|
+                                |       +- parallel range   |
+                                |       |  buffer (stream)  |
+                                |       +- TrackDecoder     |
+                                |       +- RawAdapter(sr,ch)|
+                                |  - Opus encode + DAVE E2EE|
+                                +---------------------------+
+                                            |
+                                            v
+                                 Discord Voice Channel (UDP)
+```
+
+1. **Gateway and commands (`crates/bot`):** `poise` handlers parse URLs or query `ytm-engine` (`WEB_REMIX` InnerTube API) and store lightweight track metadata in `GuildState`.
+2. **Lazy stream resolution (`YtmCompose`):** Implements `songbird::input::Compose`, resolving audio URLs only when a track starts (`VISIONOS` Opus/AAC -> `VISIONOS` HLS -> `IOS_PRODUCER` fallback) so playlists enqueue immediately without expiring stream URLs.
+3. **Parallel range buffering and decode (`crates/ytm-engine`):** Fetches audio chunks concurrently into `stream::Shared`, decodes to `f32` PCM with `TrackDecoder` (`OpusSource`, `HlsSource`, or `Mp4Trim`), and feeds `songbird::input::RawAdapter`.
+4. **Voice transport:** Songbird resamples to 48 kHz, encodes to Opus, and encrypts voice frames with DAVE E2EE (`davey`).
+
+### Workspace Layout
+
+- `crates/ytm-engine` — Headless YouTube Music search, InnerTube resolution, URL parser, parallel range downloader, SponsorBlock client, and Opus/HLS/MP4 audio decoders.
+- `crates/bot` — Discord bot binary (`ytm-cord`) with `serenity`, `poise`, `songbird`, browser setup wizard (`setup.rs` + `setup.html`), and Windows auto-start (`autostart.rs`).
+
+---
+
+## Building from Source
 
 ### Prerequisites
 
-Install the [Rust toolchain](https://rustup.rs/) (latest stable, supporting Rust 2024 edition), plus `libopus` and `pkg-config` for your platform:
+Install the [Rust toolchain](https://rustup.rs/) (latest stable supporting Rust 2024 edition), `libopus`, and `pkg-config` for your platform:
 
-<details open>
-<summary><b>Windows (<code>x86_64-pc-windows-gnu</code> / MSYS2 UCRT64)</b></summary>
+#### Windows (`x86_64-pc-windows-gnu` via MSYS2 UCRT64)
 
 Install [MSYS2](https://www.msys2.org/), open the **MSYS2 UCRT64** shell, and install GCC, Opus, and `pkgconf`:
 
@@ -103,38 +216,29 @@ Install [MSYS2](https://www.msys2.org/), open the **MSYS2 UCRT64** shell, and in
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-opus mingw-w64-ucrt-x86_64-pkgconf
 ```
 
-Make sure `C:\msys64\ucrt64\bin` is on your `PATH` and the GNU Rust target is installed:
+Add `C:\msys64\ucrt64\bin` to your `PATH` and select the GNU Rust target:
 
 ```powershell
 rustup target add x86_64-pc-windows-gnu
 rustup default stable-x86_64-pc-windows-gnu
 ```
 
-> [!TIP]
-> Alternatively, if you prefer building `libopus` from source without MSYS2 `opus`, install `cmake` and enable `opus2`'s `bundled` feature (`LIBOPUS_BUNDLED=1` / `features = ["bundled"]`).
+`libopus_sys` probes `pkg-config` statically (`libopus.a`), producing a standalone `ytm-cord.exe` with no MSYS2 runtime DLL dependencies. Alternatively, if you prefer compiling `libopus` from CMake without MSYS2 `opus`, install `cmake` and enable `opus2`'s `bundled` feature.
 
-</details>
-
-<details>
-<summary><b>Linux (Ubuntu / Debian)</b></summary>
+#### Linux (Ubuntu / Debian)
 
 ```sh
 sudo apt update
 sudo apt install -y build-essential libopus-dev pkg-config
 ```
 
-</details>
-
-<details>
-<summary><b>macOS</b></summary>
+#### macOS
 
 ```sh
 brew install opus pkg-config
 ```
 
-</details>
-
-### Clone, Configure & Launch
+### Clone, Configure, and Run
 
 ```sh
 git clone https://github.com/HemantKumar822/ytm-cord.git
@@ -142,63 +246,32 @@ cd ytm-cord
 cp .env.example .env
 ```
 
-Edit `.env` to add your `DISCORD_TOKEN` (and optionally `DISCORD_GUILD_ID` for instant slash command registration during testing), then build and run:
+Add your `DISCORD_TOKEN` to `.env` (or leave `.env` unconfigured to launch the browser setup wizard on first run), then build and start:
 
 ```sh
 cargo run --release
 ```
 
-Or compile the release binary directly (`target/release/ytm-cord` on Linux/macOS, `target\release\ytm-cord.exe` on Windows):
+To compile only the release binary (`target/release/ytm-cord.exe` on Windows, `target/release/ytm-cord` on Linux/macOS):
 
 ```sh
-cargo build --release
+cargo build --release -p ytm-cord
 ```
 
-### Configuration (`.env`)
+---
 
-All environment variables mirror [`.env.example`](.env.example):
+## Security and Privacy
 
-| Variable | Required | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `DISCORD_TOKEN` | **Yes** | — | Discord Bot Token from the Developer Portal |
-| `DISCORD_GUILD_ID` | No | Unset (global) | Guild ID for instant slash command registration during development; omit to register globally (may take up to 1 hour) |
-| `DEFAULT_VOLUME` | No | `100` | Initial playback volume percentage (`0`–`150`) |
-| `IDLE_TIMEOUT_SECS` | No | `300` | Seconds before auto-leaving an idle voice channel (`0` disables auto-leave) |
-| `SPONSORBLOCK_ENABLED` | No | `true` | Skip non-music segments on music videos via SponsorBlock (`true` / `false`) |
-| `YTM_DATA_DIR` | No | Unset | Directory for caching `ytmapi.json` (YouTube `visitor_data`) |
-| `RUST_LOG` | No | `info,ytm_cord=debug` | Tracing log level filter |
+- **Credentials stay local:** `.env` (and `.env.*`, `ytmapi.json`, `*.log`, `*.pem`, `*.key`, `*.secret`) are excluded in `.gitignore`. Repository CI includes a `secret-hygiene` job to catch accidental token or local-path commits.
+- **Loopback-only setup server:** The first-run setup wizard binds exclusively to `127.0.0.1:0` and validates your token directly against `https://discord.com/api/v10/applications/@me`.
+- **Anonymous YouTube Music playback (v1):** `ytm-cord` plays public songs, albums, playlists, and videos anonymously without signing into a Google account. YouTube Music Premium-only, age-restricted, and private tracks are unsupported in v1 and report an error message when encountered.
+- **Unofficial API notice:** `ytm-cord` uses YouTube Music's unofficial InnerTube API; upstream YouTube changes may affect search or stream resolution.
 
-## Slash Commands
-
-| Command | Description |
-| :--- | :--- |
-| `/play <query_or_url>` | Parses a YouTube / YouTube Music URL or searches YTM (`search_songs`, falling back to `search_videos`), joins your voice channel, and enqueues the track, album, or playlist. |
-| `/search <query>` | Searches the top 5 songs and displays an interactive Discord selector to pick which track to queue. |
-| `/skip [count]` | Skips the current track (or skips `count` tracks ahead in the queue). |
-| `/pause` | Pauses the currently playing track. |
-| `/resume` | Resumes a paused track. |
-| `/stop` | Clears the queue, stops playback, and leaves the voice channel. |
-| `/queue [page]` | Displays the paginated guild queue with track durations, requesters, and loop mode. |
-| `/nowplaying` | Shows the active track's title, artist, album, thumbnail, elapsed/total progress bar, and requester. |
-| `/loop <off\|track\|queue>` | Sets the repeat mode for the server (`off`, `track`, or `queue`). |
-| `/shuffle` | Shuffles all upcoming tracks in the server queue. |
-| `/remove <position>` | Removes a single upcoming track at the given queue position. |
-| `/clear` | Clears all upcoming tracks from the queue while keeping the current track playing. |
-| `/volume <percent>` | Sets the server playback volume (`0–150%`) for active and upcoming tracks. |
-| `/radio [enabled]` | Toggles YouTube Music autoplay radio when the queue finishes. |
-| `/leave` | Cleanly disconnects the bot from the voice channel. |
-
-## Notes
-
-- **Anonymous playback in v1:** `ytm-cord` plays public songs, albums, playlists, and videos anonymously without a Google account. YouTube Music Premium-only, age-restricted, or private tracks are unsupported in v1 and report a clear message when encountered.
-- **Unofficial client:** `ytm-cord` interacts with YouTube Music's unofficial InnerTube API; upstream YouTube changes may affect stream resolution or search behavior.
-- **Workspace layout:**
-  - `crates/ytm-engine` — Headless YouTube Music search, InnerTube resolution, parallel range downloader, SponsorBlock client, and Opus/HLS/MP4 audio decoders.
-  - `crates/bot` — Discord bot binary (`ytm-cord`) built on `serenity`, `poise`, and `songbird`.
+---
 
 ## Contributing
 
-Bug reports, issues, and pull requests are welcome! Before opening a pull request, please verify that all CI checks pass locally:
+Bug reports, issues, and pull requests are welcome. Before opening a pull request, run the workspace checks locally:
 
 ```sh
 cargo fmt --all -- --check
@@ -206,12 +279,16 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+---
+
 ## License
 
 `ytm-cord` is licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)**. See [LICENSE](LICENSE) for the full license text.
 
+---
+
 ## Acknowledgements
 
-- **[`grapedjuice/ytm-rs`](https://github.com/grapedjuice/ytm-rs)** — `crates/ytm-engine` is derived from and adapted from `ytm-rs` (InnerTube API client, URL/link parser, parallel range downloader, and Opus/HLS/MP4 decoders), under `GPL-3.0-only`.
+- **[`grapedjuice/ytm-rs`](https://github.com/grapedjuice/ytm-rs)** — `crates/ytm-engine` is derived and adapted from `ytm-rs` (InnerTube API client, URL/link parser, parallel range downloader, and Opus/HLS/MP4 decoders) under `GPL-3.0-only`.
 - **[`serenity`](https://github.com/serenity-rs/serenity)**, **[`poise`](https://github.com/serenity-rs/poise)**, and **[`songbird`](https://github.com/serenity-rs/songbird)** — Discord gateway, slash command framework, and voice driver with DAVE E2EE (`davey`).
 - See [CREDITS.md](CREDITS.md) for the full list of upstream crates and services (`symphonia`, `rodio`, `rusty-opus`, `mpeg2ts-reader`, and [SponsorBlock](https://sponsor.ajay.app/)).
