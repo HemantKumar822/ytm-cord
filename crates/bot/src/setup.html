@@ -23,6 +23,7 @@
   --blurple-h: #4752c4;
   --blurple-soft: rgba(88, 101, 242, 0.16);
   --ytm: #ff4e45;
+  --warn: #f0b232;
   --online: #23a55a;
   --shadow: 4px 4px 0 #111214;
   --shadow-sm: 2px 2px 0 #111214;
@@ -46,12 +47,12 @@ body {
   background-image: radial-gradient(rgba(242,243,245,0.055) 1px, transparent 1px);
   background-size: 20px 20px;
 }
-input, code, pre, .selectable { user-select: text; }
+input, code, pre, .selectable, .log-list { user-select: text; }
 .mono { font-family: var(--mono); }
 .pixel { font-family: var(--pixel); }
 
 @keyframes panelIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -68,7 +69,7 @@ input, code, pre, .selectable { user-select: text; }
   justify-content: space-between;
   gap: 12px;
   padding: 12px 18px;
-  background: rgba(20, 21, 23, 0.94);
+  background: rgba(20, 21, 23, 0.96);
   border-bottom: 2px solid var(--line);
 }
 .brand {
@@ -85,17 +86,8 @@ input, code, pre, .selectable { user-select: text; }
   border-radius: 4px;
   box-shadow: var(--shadow-sm);
 }
-.brand-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.brand-title {
-  font-family: var(--pixel);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-}
+.brand-head { display: flex; align-items: center; gap: 8px; }
+.brand-title { font-family: var(--pixel); font-weight: 700; font-size: 14px; }
 .ver-badge {
   padding: 2px 6px;
   background: var(--surface);
@@ -105,16 +97,8 @@ input, code, pre, .selectable { user-select: text; }
   font-size: 10.5px;
   color: var(--muted);
 }
-.brand-sub {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-.top-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.brand-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.top-right { display: flex; align-items: center; gap: 8px; }
 .tape-pill {
   padding: 5px 9px;
   background: var(--well);
@@ -126,7 +110,6 @@ input, code, pre, .selectable { user-select: text; }
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
 }
-
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -140,14 +123,10 @@ input, code, pre, .selectable { user-select: text; }
   color: var(--ink2);
   box-shadow: var(--shadow-sm);
 }
-.dot {
-  width: 8px;
-  height: 8px;
-  display: inline-block;
-  background: var(--muted);
-}
+.dot { width: 8px; height: 8px; display: inline-block; background: var(--muted); flex: none; }
 .dot.is-online { background: var(--online); }
-.dot.is-warn { background: var(--ytm); }
+.dot.is-warn { background: var(--warn); }
+.dot.is-err { background: var(--ytm); }
 .dot.is-busy { background: var(--blurple); }
 
 /* Tabs */
@@ -157,17 +136,19 @@ input, code, pre, .selectable { user-select: text; }
   padding: 10px 18px 0;
   background: var(--well);
   border-bottom: 2px solid var(--line);
+  overflow-x: auto;
 }
 .tab {
-  padding: 8px 14px;
+  padding: 8px 13px;
   border: 2px solid transparent;
   border-bottom: 0;
   border-radius: 4px 4px 0 0;
   background: transparent;
   color: var(--muted);
   font-family: var(--pixel);
-  font-size: 11.5px;
+  font-size: 11px;
   cursor: pointer;
+  white-space: nowrap;
   transition: color 120ms ease, background 120ms ease;
 }
 .tab:hover { color: var(--ink); background: rgba(255,255,255,0.03); }
@@ -179,7 +160,7 @@ input, code, pre, .selectable { user-select: text; }
   padding-bottom: 10px;
 }
 
-/* Content */
+/* Main container */
 .main {
   flex: 1;
   padding: 18px;
@@ -190,28 +171,34 @@ input, code, pre, .selectable { user-select: text; }
 .panel[hidden] { display: none; }
 .panel { display: grid; gap: 14px; animation: panelIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* Progress Rail */
+/* Wizard stepper bar (4 displays, 1 at a time) */
 .stepper {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
-.step-chip {
+.step-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 11px;
+  padding: 9px 10px;
   background: var(--surface);
   border: 2px solid var(--line);
   border-radius: 4px;
   font-family: var(--pixel);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--muted);
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, transform 120ms ease;
 }
-.step-chip span {
+.step-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--line2); }
+.step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.step-btn span {
   width: 22px;
   height: 22px;
+  flex: none;
   display: grid;
   place-items: center;
   background: var(--well);
@@ -220,19 +207,19 @@ input, code, pre, .selectable { user-select: text; }
   font-family: var(--mono);
   font-size: 11px;
 }
-.step-chip.is-active {
+.step-btn.is-active {
   border-color: var(--blurple);
   color: var(--ink);
   background: var(--blurple-soft);
 }
-.step-chip.is-active span { border-color: var(--blurple); color: #8ea1e1; }
-.step-chip.is-done {
-  border-color: var(--online);
-  color: var(--ink);
-}
-.step-chip.is-done span { background: var(--online); border-color: #111214; color: #111214; font-weight: 700; }
+.step-btn.is-active span { border-color: var(--blurple); color: #8ea1e1; }
+.step-btn.is-done { border-color: var(--online); color: var(--ink); }
+.step-btn.is-done span { background: var(--online); border-color: #111214; color: #111214; font-weight: 700; }
 
-/* Cards */
+.wiz-screen[hidden] { display: none; }
+.wiz-screen { animation: panelIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Cards & Boxes */
 .eyebrow {
   margin: 0 0 3px;
   font-family: var(--pixel);
@@ -241,41 +228,37 @@ input, code, pre, .selectable { user-select: text; }
   color: #8ea1e1;
 }
 .card {
-  padding: 15px 16px;
+  padding: 18px;
   background: var(--surface);
   border: 2px solid var(--line);
   border-radius: 4px;
   box-shadow: var(--shadow);
   display: grid;
-  gap: 10px;
+  gap: 13px;
 }
 .card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .card-title {
   margin: 0;
   font-family: var(--pixel);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.35;
 }
-.card-desc {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
+.card-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 
 .checklist {
   margin: 0;
   padding-left: 18px;
   display: grid;
-  gap: 4px;
-  font-size: 12.5px;
+  gap: 6px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .checklist code {
@@ -288,20 +271,79 @@ input, code, pre, .selectable { user-select: text; }
   color: #8ea1e1;
 }
 
+.callout {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--well);
+  border: 2px solid var(--line2);
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.callout.is-warn { border-color: var(--warn); }
+.callout-line { display: flex; gap: 8px; align-items: baseline; }
+.tag-ok { color: #9cf2b6; font-family: var(--mono); font-weight: 700; }
+.tag-bad { color: #ff8b84; font-family: var(--mono); font-weight: 700; }
+
+/* Live Server Radar & Status Grid */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat-tile {
+  padding: 11px 12px;
+  background: var(--well);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  display: grid;
+  gap: 3px;
+}
+.stat-tile span {
+  font-family: var(--pixel);
+  font-size: 10px;
+  color: var(--muted);
+}
+.stat-tile b {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  word-break: break-word;
+}
+.server-radar {
+  padding: 12px 14px;
+  background: var(--well);
+  border: 2px solid var(--line2);
+  border-radius: 4px;
+  display: grid;
+  gap: 8px;
+}
+.server-radar.is-joined { border-color: var(--online); }
+.server-radar.is-empty { border-color: var(--warn); }
+.server-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.server-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  background: var(--surface);
+  border: 1px solid var(--online);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #9cf2b6;
+}
+
 /* Inputs & Buttons */
 .field { display: grid; gap: 5px; }
-.field label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink2);
-}
+.field label { font-size: 12.5px; font-weight: 600; color: var(--ink2); }
 .row { display: flex; gap: 8px; align-items: center; }
+.row-between { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 input[type="text"],
 input[type="password"],
-input[type="number"],
-select {
+input[type="number"] {
   width: 100%;
   min-width: 0;
   height: 36px;
@@ -313,25 +355,10 @@ select {
   font-family: var(--mono);
   font-size: 12.5px;
 }
-input:focus, select:focus {
-  outline: none;
-  border-color: var(--blurple);
-}
+input:focus { outline: none; border-color: var(--blurple); }
+input[type="range"] { width: 100%; accent-color: var(--blurple); cursor: pointer; }
 
-input[type="range"] {
-  width: 100%;
-  accent-color: var(--blurple);
-  cursor: pointer;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--ink2);
-  cursor: pointer;
-}
+.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink2); cursor: pointer; }
 .check input { width: 15px; height: 15px; accent-color: var(--blurple); cursor: pointer; }
 
 .btn {
@@ -346,7 +373,7 @@ input[type="range"] {
   font-weight: 600;
   font-size: 12.5px;
   cursor: pointer;
-  box-shadow: 2px 2px 0 #111214;
+  box-shadow: var(--shadow-sm);
   white-space: nowrap;
 }
 .btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #111214; }
@@ -357,6 +384,7 @@ input[type="range"] {
 .btn-secondary { background: var(--raised); color: var(--ink); border-color: var(--line2); }
 .btn-secondary:hover:not(:disabled) { background: #3c3e45; }
 .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+.btn-sm.is-active { border-color: var(--blurple); background: var(--blurple-soft); color: #fff; }
 
 .url-box {
   margin: 0;
@@ -371,31 +399,78 @@ input[type="range"] {
 }
 
 .banner {
-  padding: 9px 12px;
+  padding: 10px 12px;
   border-radius: 4px;
-  border: 1px solid var(--line2);
+  border: 2px solid var(--line2);
   background: var(--well);
   font-size: 12.5px;
 }
 .banner[hidden] { display: none; }
 .banner.is-ok { border-color: var(--online); color: #9cf2b6; }
 .banner.is-err { border-color: var(--ytm); color: #ffb3ae; }
+.banner.is-warn { border-color: var(--warn); color: #ffe094; }
 
-.cmd-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.cmd-item {
-  padding: 8px 10px;
+/* Simplified Live Console */
+.log-shell {
   background: var(--well);
-  border: 1px solid var(--line);
+  border: 2px solid var(--line);
   border-radius: 4px;
+  overflow: hidden;
 }
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(255,255,255,0.025);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.log-list {
+  height: 230px;
+  overflow-y: auto;
+  padding: 6px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.log-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.log-row {
+  display: grid;
+  grid-template-columns: 64px 48px 82px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 12px;
+  border-bottom: 1px solid rgba(63, 65, 71, 0.35);
+}
+.log-row:last-child { border-bottom: 0; }
+.log-time { color: var(--muted); font-size: 11px; }
+.log-lvl {
+  display: inline-block;
+  text-align: center;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.log-lvl.INFO { background: rgba(35, 165, 90, 0.16); color: #9cf2b6; }
+.log-lvl.WARN { background: rgba(240, 178, 50, 0.18); color: #ffe094; }
+.log-lvl.ERROR { background: rgba(255, 78, 69, 0.22); color: #ffb3ae; }
+.log-src { color: #8ea1e1; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-msg { color: var(--ink2); word-break: break-word; line-height: 1.45; }
+
+/* Commands Grid */
+.cmd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cmd-item { padding: 9px 10px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; }
 .cmd-item code { display: block; font-family: var(--mono); font-size: 12px; color: #8ea1e1; margin-bottom: 2px; }
 .cmd-item span { font-size: 11.5px; color: var(--muted); }
 
-/* Footer bar */
+/* Footer */
 .foot {
   display: flex;
   align-items: center;
@@ -404,13 +479,14 @@ input[type="range"] {
   padding: 10px 18px;
   background: var(--well);
   border-top: 2px solid var(--line);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
-@media (max-width: 600px) {
-  .stepper, .grid-2, .cmd-grid { grid-template-columns: minmax(0, 1fr); }
-  .row, .top { flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .stepper, .stat-grid, .grid-2, .cmd-grid { grid-template-columns: minmax(0, 1fr); }
+  .log-row { grid-template-columns: 56px 44px minmax(0, 1fr); }
+  .log-src { display: none; }
   .tape-pill { display: none; }
 }
 </style>
@@ -423,7 +499,7 @@ input[type="range"] {
       <div>
         <div class="brand-head">
           <span class="brand-title">ytm-cord</span>
-          <span class="ver-badge">v0.2.0</span>
+          <span class="ver-badge">v0.2.1</span>
         </div>
         <div class="brand-sub" id="env-path-label">Desktop Control &amp; Tray Deck</div>
       </div>
@@ -438,67 +514,222 @@ input[type="range"] {
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab" type="button" role="tab" aria-selected="true" data-tab="walkthrough">Walkthrough &amp; Invite</button>
+    <button class="tab" type="button" role="tab" aria-selected="true" data-tab="walkthrough">Setup Wizard</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="dashboard">Running &amp; Logs</button>
     <button class="tab" type="button" role="tab" aria-selected="false" data-tab="settings">Bot Settings</button>
-    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="commands">Commands &amp; Logs</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="commands">Commands</button>
   </nav>
 
   <main class="main">
-    <!-- TAB 1: WALKTHROUGH & INVITE -->
+    <!-- TAB 1: ONE-SCREEN-AT-A-TIME SETUP WALKTHROUGH -->
     <section class="panel" data-panel="walkthrough">
       <div class="stepper">
-        <div class="step-chip is-active" id="st-1"><span>1</span>Bot Token</div>
-        <div class="step-chip" id="st-2"><span>2</span>Verify App</div>
-        <div class="step-chip" id="st-3"><span>3</span>Invite &amp; Run</div>
+        <button class="step-btn is-active" type="button" id="wiz-pill-1" data-step="1"><span>1</span>Bot Token</button>
+        <button class="step-btn" type="button" id="wiz-pill-2" data-step="2" disabled><span>2</span>Invite Server</button>
+        <button class="step-btn" type="button" id="wiz-pill-3" data-step="3" disabled><span>3</span>Preferences</button>
+        <button class="step-btn" type="button" id="wiz-pill-4" data-step="4" disabled><span>4</span>Live Running</button>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <p class="eyebrow">// STEP 01 · DISCORD BOT TOKEN</p>
-            <h2 class="card-title">Create or copy your Bot Token</h2>
-            <p class="card-desc">Your token stays strictly in your local <span class="mono">.env</span> file and is sent only to Discord.</p>
+      <!-- STEP 1 DISPLAY -->
+      <div class="wiz-screen" id="wiz-step-1">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">// STEP 1 OF 4 · CREATE BOT TOKEN</p>
+              <h2 class="card-title">Connect your Discord Bot Token</h2>
+              <p class="card-desc">Your token is saved locally in <span class="mono">.env</span> and sent only to Discord.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="open-portal-btn" type="button">Open Discord Developer Portal</button>
           </div>
-          <button class="btn btn-secondary btn-sm" id="open-portal-btn" type="button">Open Discord Developer Portal</button>
+          <ol class="checklist">
+            <li>Click <code>New Application</code>, give it a name, then open the <code>Bot</code> tab.</li>
+            <li>Click <code>Reset Token</code> and copy it below (leave all 3 Privileged Intents unchecked).</li>
+            <li>Under <code>Installation</code>, keep <code>Guild Install</code> enabled so the bot can join your server.</li>
+          </ol>
+          <div class="field">
+            <label for="token-input">Discord Bot Token</label>
+            <div class="row">
+              <input id="token-input" type="password" placeholder="Paste your Discord Bot Token here..." autocomplete="off">
+              <button class="btn btn-secondary btn-sm" id="toggle-token-btn" type="button">Show</button>
+            </div>
+          </div>
+          <div class="banner" id="verify-banner" hidden></div>
+          <div class="row-between">
+            <span class="brand-sub">Step 1 of 4 — verify token to unlock server invite</span>
+            <button class="btn btn-primary" id="verify-btn" type="button">Verify Token &amp; Continue &rarr;</button>
+          </div>
         </div>
-        <ol class="checklist">
-          <li>Click <code>New Application</code>, name it (e.g. <code>ytm-cord</code>), and open the <code>Bot</code> tab.</li>
-          <li>Click <code>Reset Token</code> and copy the Bot Token (leave all 3 Privileged Intents unchecked).</li>
-        </ol>
-        <div class="field">
-          <label for="token-input">Discord Bot Token</label>
+      </div>
+
+      <!-- STEP 2 DISPLAY -->
+      <div class="wiz-screen" id="wiz-step-2" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">// STEP 2 OF 4 · ADD BOT TO YOUR SERVER</p>
+              <h2 class="card-title">Invite bot as a Discord Server Member</h2>
+              <p class="card-desc" id="verified-app-label">Ready to generate your server invite link.</p>
+            </div>
+          </div>
+
+          <div class="callout is-warn">
+            <div class="callout-line"><span class="tag-ok">[DO THIS]</span><span>In Discord's popup, pick <b>Add to Server</b> and choose your Discord server so the bot appears in the member list and can join voice channels.</span></div>
+            <div class="callout-line"><span class="tag-bad">[AVOID]</span><span>Do <b>not</b> choose <b>Add to My Apps</b> (User Install) — commands will show up without adding the bot to your server and fail with <code>can only be used inside a server</code>.</span></div>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="include-embeds" checked>
+            <span>Include View Channels &amp; Embed Links (<span class="mono">3165184</span>) for rich Now Playing cards</span>
+          </label>
+          <p class="url-box selectable" id="invite-url-box">Verify your token in Step 1 first...</p>
+
           <div class="row">
-            <input id="token-input" type="password" placeholder="Paste your Discord Bot Token here..." autocomplete="off">
-            <button class="btn btn-secondary btn-sm" id="toggle-token-btn" type="button">Show</button>
-            <button class="btn btn-primary" id="verify-btn" type="button">Verify &amp; Save</button>
+            <button class="btn btn-primary" id="invite-open-btn" type="button" disabled>Invite Bot to Server &rarr;</button>
+            <button class="btn btn-secondary" id="invite-copy-btn" type="button" disabled>Copy Invite URL</button>
+          </div>
+
+          <div class="server-radar" id="step2-radar">
+            <div class="row-between">
+              <strong id="step2-radar-title" style="font-size:12.5px">Checking joined Discord servers...</strong>
+              <button class="btn btn-secondary btn-sm" id="step2-refresh-btn" type="button">Reconnect Bot</button>
+            </div>
+            <div class="server-chips" id="step2-server-chips"></div>
+          </div>
+
+          <div class="row-between">
+            <button class="btn btn-secondary" id="step2-back-btn" type="button">&larr; Back</button>
+            <button class="btn btn-primary" id="step2-next-btn" type="button">Next: Preferences &rarr;</button>
           </div>
         </div>
-        <div class="banner" id="verify-banner" hidden></div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <p class="eyebrow">// STEP 02-03 · OAUTH2 INVITE &amp; TRAY</p>
-            <h2 class="card-title">Invite bot to Discord &amp; run silently</h2>
-            <p class="card-desc" id="verified-app-label">Verify a token above to unlock your instant server invite link.</p>
+      <!-- STEP 3 DISPLAY -->
+      <div class="wiz-screen" id="wiz-step-3" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">// STEP 3 OF 4 · PREFERENCES &amp; TRAY AUTO-START</p>
+              <h2 class="card-title">Configure Playback &amp; Windows Startup</h2>
+              <p class="card-desc">Fine-tune audio defaults and choose whether <span class="mono">ytm-cord</span> starts automatically with Windows.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="wiz-vol-range">Default Volume: <span class="mono" id="wiz-vol-label">100%</span></label>
+              <input id="wiz-vol-range" type="range" min="0" max="150" step="5" value="100">
+            </div>
+            <div class="field">
+              <label for="wiz-idle-input">Idle Voice Disconnect (seconds, 0 = never)</label>
+              <input id="wiz-idle-input" type="number" min="0" max="86400" value="300">
+            </div>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="wiz-sponsorblock-check" checked>
+            <span>Skip talking &amp; non-music intros on music videos via SponsorBlock</span>
+          </label>
+
+          <label class="check" id="wiz-autostart-row">
+            <input type="checkbox" id="wiz-autostart-check">
+            <span>Start <span class="mono">ytm-cord</span> silently in the tray when Windows logs in</span>
+          </label>
+
+          <div class="banner" id="step3-banner" hidden></div>
+
+          <div class="row-between">
+            <button class="btn btn-secondary" id="step3-back-btn" type="button">&larr; Back</button>
+            <button class="btn btn-success" id="launch-bot-btn" type="button">Save &amp; Start Live Bot &rarr;</button>
           </div>
         </div>
-        <label class="check">
-          <input type="checkbox" id="include-embeds" checked>
-          <span>Include View Channels &amp; Embed Links (<span class="mono">3165184</span>) for rich Now Playing cards</span>
-        </label>
-        <p class="url-box selectable" id="invite-url-box">Waiting for verified Discord Application ID...</p>
-        <div class="row">
-          <button class="btn btn-primary" id="invite-open-btn" type="button" disabled>Invite Bot to Server</button>
-          <button class="btn btn-secondary" id="invite-copy-btn" type="button" disabled>Copy Invite URL</button>
-          <span style="flex:1"></span>
-          <button class="btn btn-success" id="launch-bot-btn" type="button" disabled>Start Bot &amp; Minimize to Tray</button>
+      </div>
+
+      <!-- STEP 4 DISPLAY: FINAL RUNNING SCREEN -->
+      <div class="wiz-screen" id="wiz-step-4" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">// STEP 4 OF 4 · BOT IS RUNNING</p>
+              <h2 class="card-title" id="wiz-live-heading">Connecting to Discord...</h2>
+              <p class="card-desc" id="wiz-live-sub">Watch live connection state, joined servers, and real-time bot activity below.</p>
+            </div>
+            <div class="row">
+              <button class="btn btn-secondary btn-sm" id="wiz-invite-again-btn" type="button">Invite to Server</button>
+              <button class="btn btn-primary btn-sm" id="wiz-hide-btn" type="button">Minimize to Tray</button>
+            </div>
+          </div>
+          <div class="banner is-warn" id="wiz-zero-guild-warn" hidden>
+            Bot is online on Discord, but is currently in <b>0 servers</b>. Click <b>Invite to Server</b> above and choose <b>Add to Server</b> (not "Add to My Apps"), or use Step 2 to check your setup.
+          </div>
+          <div id="wiz-log-slot"></div>
+          <div class="row-between">
+            <button class="btn btn-secondary" id="step4-back-btn" type="button">&larr; Back to Preferences</button>
+            <button class="btn btn-secondary" id="goto-dash-btn" type="button">Open Full Dashboard &rarr;</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: SETTINGS -->
+    <!-- TAB 2: LIVE RUNNING DASHBOARD & SIMPLIFIED LOGS -->
+    <section class="panel" data-panel="dashboard" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// LIVE RUNTIME &amp; DISCORD SERVERS</p>
+            <h2 class="card-title" id="dash-bot-title">Waiting for bot status...</h2>
+            <p class="card-desc">Right-click the tray icon anytime to reopen this view, change settings, or restart.</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="dash-invite-btn" type="button">Invite Bot to Server</button>
+            <button class="btn btn-secondary btn-sm" id="dash-restart-btn" type="button">Restart Bot</button>
+            <button class="btn btn-primary btn-sm" id="dash-hide-btn" type="button">Hide to Tray</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-tile"><span>STATUS</span><b id="stat-state">Checking...</b></div>
+          <div class="stat-tile"><span>BOT USER</span><b id="stat-bot">—</b></div>
+          <div class="stat-tile"><span>JOINED SERVERS</span><b id="stat-guilds">0</b></div>
+        </div>
+
+        <div class="server-radar" id="dash-radar">
+          <div class="row-between">
+            <strong id="dash-radar-title" style="font-size:12.5px">Active Servers</strong>
+            <button class="btn btn-secondary btn-sm" id="dash-rerun-wiz-btn" type="button">Run Setup Wizard</button>
+          </div>
+          <div class="server-chips" id="dash-server-chips"></div>
+        </div>
+      </div>
+
+      <div class="card" id="dash-log-host">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">// SIMPLIFIED LIVE LOGS</p>
+            <h2 class="card-title">Bot Activity &amp; Events</h2>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="open-log-btn" type="button">Open Raw .log</button>
+            <button class="btn btn-secondary btn-sm" id="clear-logs-btn" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="log-shell" id="shared-log-shell">
+          <div class="log-toolbar">
+            <div class="row">
+              <button class="btn btn-secondary btn-sm is-active" type="button" data-log-filter="all">All</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-log-filter="INFO">Activity</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-log-filter="WARN_ERR">Warnings &amp; Errors</button>
+            </div>
+            <span class="brand-sub" id="log-count-label">0 events</span>
+          </div>
+          <div class="log-list" id="log-list">
+            <div class="log-empty">Waiting for bot activity...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BOT SETTINGS -->
     <section class="panel" data-panel="settings" hidden>
       <div class="card">
         <div class="card-head">
@@ -552,26 +783,13 @@ input[type="range"] {
       </div>
     </section>
 
-    <!-- TAB 3: COMMANDS & LOGS -->
+    <!-- TAB 4: COMMANDS -->
     <section class="panel" data-panel="commands" hidden>
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <p class="eyebrow">// TRAY RUNTIME &amp; LOGS</p>
-            <h2 class="card-title">Process Controls &amp; Log Viewer</h2>
-            <p class="card-desc">Closing this window hides <span class="mono">ytm-cord</span> into the Windows system tray. Right-click the tray icon anytime.</p>
-          </div>
-          <div class="row">
-            <button class="btn btn-secondary btn-sm" id="open-log-btn" type="button">Open ytm-cord.log</button>
-            <button class="btn btn-primary btn-sm" id="restart-bot-btn" type="button">Restart Bot</button>
-          </div>
-        </div>
-      </div>
-
       <div class="card">
         <div>
           <p class="eyebrow">// SLASH REFERENCE</p>
           <h2 class="card-title">15 Slash Commands in Discord</h2>
+          <p class="card-desc">Type these inside any server text channel after inviting the bot with <b>Add to Server</b>.</p>
         </div>
         <div class="cmd-grid">
           <div class="cmd-item"><code>/play &lt;query|url&gt;</code><span>Play song, album, or playlist</span></div>
@@ -633,9 +851,16 @@ function callBackend(action, payload = {}) {
 
 window.__ytmPushStatus = (st) => applyRuntimeStatus(st);
 window.__ytmSelectTab = (tabName) => selectTab(tabName);
+window.__ytmPushLog = (entry) => appendLogEntry(entry);
 
 let currentAppId = null;
 let currentInviteUrl = '';
+let currentBotName = 'ytm-cord';
+let maxStepReached = 1;
+let currentStep = 1;
+let logEntries = [];
+let logFilter = 'all';
+
 const TAPE_FRAMES = ['|(o)======(o)|', '|(*)======(o)|', '|(o)======(*)|', '|(*)======(*)|'];
 let tapeTick = 0;
 let tapeTimer = null;
@@ -662,44 +887,157 @@ function selectTab(name) {
   document.querySelectorAll('.panel').forEach((p) => {
     p.hidden = p.dataset.panel !== name;
   });
+  mountSharedLogShell(name === 'walkthrough' && currentStep === 4 ? 'wiz' : 'dash');
+}
+
+function mountSharedLogShell(where) {
+  const shell = document.getElementById('shared-log-shell');
+  const wizSlot = document.getElementById('wiz-log-slot');
+  const dashHost = document.getElementById('dash-log-host');
+  if (!shell || !wizSlot || !dashHost) return;
+  if (where === 'wiz') {
+    if (shell.parentElement !== wizSlot) wizSlot.appendChild(shell);
+  } else {
+    if (shell.parentElement !== dashHost) dashHost.appendChild(shell);
+  }
 }
 
 document.querySelectorAll('.tab').forEach((t) => {
   t.addEventListener('click', () => selectTab(t.dataset.tab));
 });
 
+function setWizardStep(step) {
+  currentStep = step;
+  if (step > maxStepReached) maxStepReached = step;
+  for (let i = 1; i <= 4; i++) {
+    const scr = document.getElementById(`wiz-step-${i}`);
+    if (scr) scr.hidden = i !== step;
+    const pill = document.getElementById(`wiz-pill-${i}`);
+    if (pill) {
+      pill.disabled = i > maxStepReached;
+      pill.className = 'step-btn' + (i === step ? ' is-active' : i < step ? ' is-done' : '');
+    }
+  }
+  mountSharedLogShell(step === 4 ? 'wiz' : 'dash');
+}
+
+document.querySelectorAll('.step-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const n = Number(btn.dataset.step);
+    if (n <= maxStepReached) setWizardStep(n);
+  });
+});
+
+function renderServerRadar(radarId, titleId, chipsId, st) {
+  const radar = document.getElementById(radarId);
+  const title = document.getElementById(titleId);
+  const chips = document.getElementById(chipsId);
+  if (!radar || !title || !chips) return;
+
+  const guilds = Array.isArray(st.guilds) ? st.guilds : [];
+  const count = Math.max(Number(st.guild_count || 0), guilds.length);
+  chips.innerHTML = '';
+
+  if (st.state === 'online') {
+    if (count > 0) {
+      radar.className = 'server-radar is-joined';
+      title.textContent = `Connected to ${count} Discord ${count === 1 ? 'server' : 'servers'}`;
+      if (guilds.length > 0) {
+        guilds.forEach((name) => {
+          const span = document.createElement('span');
+          span.className = 'server-chip';
+          span.textContent = `✓ ${name}`;
+          chips.appendChild(span);
+        });
+      } else {
+        const span = document.createElement('span');
+        span.className = 'server-chip';
+        span.textContent = `✓ ${count} server(s) connected`;
+        chips.appendChild(span);
+      }
+    } else {
+      radar.className = 'server-radar is-empty';
+      title.textContent = `${st.bot_name || 'Bot'} is online, but in 0 servers — click "Invite Bot to Server" above`;
+    }
+  } else if (st.state === 'connecting') {
+    radar.className = 'server-radar';
+    title.textContent = 'Connecting to Discord gateway...';
+  } else if (st.state === 'error') {
+    radar.className = 'server-radar is-empty';
+    title.textContent = st.detail || 'Bot connection error';
+  } else {
+    radar.className = 'server-radar';
+    title.textContent = 'Verify your Bot Token in Step 1 first';
+  }
+}
+
 function applyRuntimeStatus(st) {
   if (!st) return;
   const dot = document.getElementById('status-dot');
   const txt = document.getElementById('status-text');
+  const dashTitle = document.getElementById('dash-bot-title');
+  const statState = document.getElementById('stat-state');
+  const statBot = document.getElementById('stat-bot');
+  const statGuilds = document.getElementById('stat-guilds');
+  const wizHeading = document.getElementById('wiz-live-heading');
+  const wizZeroWarn = document.getElementById('wiz-zero-guild-warn');
+
   dot.className = 'dot';
+  const guilds = Array.isArray(st.guilds) ? st.guilds : [];
+  const guildCount = Math.max(Number(st.guild_count || 0), guilds.length);
+  if (st.bot_name) currentBotName = st.bot_name;
+
   if (st.state === 'online') {
     dot.classList.add('is-online');
-    txt.textContent = `Online · ${st.bot_name || 'ytm-cord'} (${st.guild_count || 0} servers)`;
+    txt.textContent = `Online · ${currentBotName} (${guildCount} ${guildCount === 1 ? 'server' : 'servers'})`;
+    dashTitle.textContent = `${currentBotName} is running`;
+    wizHeading.textContent = `${currentBotName} is live on Discord`;
+    statState.textContent = 'Online';
+    statBot.textContent = currentBotName;
+    statGuilds.textContent = String(guildCount);
+    wizZeroWarn.hidden = guildCount > 0;
     setTapeSpin(true);
   } else if (st.state === 'connecting') {
     dot.classList.add('is-busy');
     txt.textContent = 'Connecting to Discord...';
+    dashTitle.textContent = 'Connecting to Discord...';
+    wizHeading.textContent = 'Connecting to Discord...';
+    statState.textContent = 'Connecting';
+    statBot.textContent = currentBotName || '—';
+    statGuilds.textContent = '—';
+    wizZeroWarn.hidden = true;
     setTapeSpin(true);
   } else if (st.state === 'error') {
-    dot.classList.add('is-warn');
+    dot.classList.add('is-err');
     txt.textContent = st.detail || 'Error';
+    dashTitle.textContent = 'Connection error';
+    wizHeading.textContent = 'Connection error — see logs below';
+    statState.textContent = 'Error';
+    statBot.textContent = currentBotName || '—';
+    statGuilds.textContent = '0';
+    wizZeroWarn.hidden = true;
     setTapeSpin(false);
   } else {
     dot.classList.add('is-warn');
     txt.textContent = 'Setup required';
+    dashTitle.textContent = 'Setup required';
+    wizHeading.textContent = 'Complete Setup Steps 1-3 first';
+    statState.textContent = 'Needs Setup';
+    statBot.textContent = '—';
+    statGuilds.textContent = '0';
+    wizZeroWarn.hidden = true;
     setTapeSpin(false);
   }
+
   if (st.app_id) {
     currentAppId = st.app_id;
-    updateInviteDisplay(st.bot_name || 'ytm-cord');
+    updateInviteDisplay(currentBotName);
   }
-  if (st.env_path) {
-    document.getElementById('env-path-label').textContent = st.env_path;
-  }
-  if (st.log_path) {
-    document.getElementById('log-path-label').textContent = `Log: ${st.log_path}`;
-  }
+  if (st.env_path) document.getElementById('env-path-label').textContent = st.env_path;
+  if (st.log_path) document.getElementById('log-path-label').textContent = `Log: ${st.log_path}`;
+
+  renderServerRadar('step2-radar', 'step2-radar-title', 'step2-server-chips', st);
+  renderServerRadar('dash-radar', 'dash-radar-title', 'dash-server-chips', st);
 }
 
 function updateInviteDisplay(botName) {
@@ -708,34 +1046,123 @@ function updateInviteDisplay(botName) {
   const perms = embeds ? 3165184 : 3147776;
   currentInviteUrl = `https://discord.com/oauth2/authorize?client_id=${currentAppId}&permissions=${perms}&integration_type=0&scope=bot+applications.commands`;
   document.getElementById('invite-url-box').textContent = currentInviteUrl;
-  document.getElementById('verified-app-label').textContent = `Verified: ${botName} (App ID: ${currentAppId})`;
+  document.getElementById('verified-app-label').textContent = `Verified Bot: ${botName} (Application ID: ${currentAppId})`;
   document.getElementById('invite-open-btn').disabled = false;
   document.getElementById('invite-copy-btn').disabled = false;
-  document.getElementById('launch-bot-btn').disabled = false;
-  document.getElementById('st-1').className = 'step-chip is-done';
-  document.getElementById('st-2').className = 'step-chip is-done';
-  document.getElementById('st-3').className = 'step-chip is-active';
+  if (maxStepReached < 2) maxStepReached = 2;
+  document.getElementById('wiz-pill-2').disabled = false;
 }
 
-function showBanner(id, ok, msg) {
+function formatLogTime(tsMs) {
+  if (!tsMs) return '--:--:--';
+  try {
+    return new Date(tsMs).toLocaleTimeString([], { hour12: false });
+  } catch {
+    return '--:--:--';
+  }
+}
+
+function appendLogEntry(entry) {
+  if (!entry) return;
+  logEntries.push(entry);
+  if (logEntries.length > 160) logEntries.shift();
+  renderLogs();
+}
+
+function renderLogs() {
+  const list = document.getElementById('log-list');
+  const countEl = document.getElementById('log-count-label');
+  if (!list) return;
+
+  const filtered = logEntries.filter((e) => {
+    if (logFilter === 'INFO') return e.level === 'INFO';
+    if (logFilter === 'WARN_ERR') return e.level === 'WARN' || e.level === 'ERROR';
+    return true;
+  });
+
+  if (countEl) {
+    countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`;
+  }
+
+  list.innerHTML = '';
+  if (filtered.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'log-empty';
+    empty.textContent = 'No matching events yet. Bot activity and Discord commands appear here live.';
+    list.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((e) => {
+    const row = document.createElement('div');
+    row.className = 'log-row';
+
+    const t = document.createElement('span');
+    t.className = 'log-time';
+    t.textContent = formatLogTime(e.ts_ms);
+
+    const lvl = document.createElement('span');
+    lvl.className = `log-lvl ${e.level || 'INFO'}`;
+    lvl.textContent = e.level === 'ERROR' ? 'ERR' : (e.level || 'INFO');
+
+    const src = document.createElement('span');
+    src.className = 'log-src';
+    src.textContent = e.source || 'bot';
+
+    const msg = document.createElement('span');
+    msg.className = 'log-msg';
+    msg.textContent = e.message || '';
+
+    row.append(t, lvl, src, msg);
+    list.appendChild(row);
+  });
+
+  list.scrollTop = list.scrollHeight;
+}
+
+document.querySelectorAll('[data-log-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    logFilter = btn.dataset.logFilter;
+    document.querySelectorAll('[data-log-filter]').forEach((b) => {
+      b.classList.toggle('is-active', b === btn);
+    });
+    renderLogs();
+  });
+});
+
+function showBanner(id, kind, msg) {
   const el = document.getElementById(id);
   el.hidden = false;
-  el.className = 'banner ' + (ok ? 'is-ok' : 'is-err');
+  el.className = 'banner ' + (kind === true || kind === 'ok' ? 'is-ok' : kind === 'warn' ? 'is-warn' : 'is-err');
   el.textContent = msg;
 }
 
-function collectPayload() {
+function collectPayloadFrom(source) {
+  const fromWiz = source === 'wiz';
   return {
     token: document.getElementById('token-input').value.trim(),
     guild_id: document.getElementById('guild-input').value.trim() || null,
-    default_volume_percent: Number(document.getElementById('vol-range').value) || 100,
-    idle_timeout_secs: Math.max(0, Number(document.getElementById('idle-input').value) || 0),
-    sponsorblock: document.getElementById('sponsorblock-check').checked,
+    default_volume_percent: Number(document.getElementById(fromWiz ? 'wiz-vol-range' : 'vol-range').value) || 100,
+    idle_timeout_secs: Math.max(0, Number(document.getElementById(fromWiz ? 'wiz-idle-input' : 'idle-input').value) || 0),
+    sponsorblock: document.getElementById(fromWiz ? 'wiz-sponsorblock-check' : 'sponsorblock-check').checked,
     ytm_data_dir: document.getElementById('datadir-input').value.trim() || null,
     rust_log: document.getElementById('log-input').value.trim() || null,
-    autostart: document.getElementById('autostart-check').checked,
+    autostart: document.getElementById(fromWiz ? 'wiz-autostart-check' : 'autostart-check').checked,
     include_embeds: document.getElementById('include-embeds').checked,
   };
+}
+
+function syncSettingsControls(vol, idle, sb, auto) {
+  document.getElementById('vol-range').value = vol;
+  document.getElementById('vol-label').textContent = `${vol}%`;
+  document.getElementById('wiz-vol-range').value = vol;
+  document.getElementById('wiz-vol-label').textContent = `${vol}%`;
+  document.getElementById('idle-input').value = idle;
+  document.getElementById('wiz-idle-input').value = idle;
+  document.getElementById('sponsorblock-check').checked = sb;
+  document.getElementById('wiz-sponsorblock-check').checked = sb;
+  document.getElementById('autostart-check').checked = auto;
+  document.getElementById('wiz-autostart-check').checked = auto;
 }
 
 document.getElementById('toggle-token-btn').addEventListener('click', (e) => {
@@ -747,10 +1174,17 @@ document.getElementById('toggle-token-btn').addEventListener('click', (e) => {
 
 document.getElementById('vol-range').addEventListener('input', (e) => {
   document.getElementById('vol-label').textContent = `${e.target.value}%`;
+  document.getElementById('wiz-vol-range').value = e.target.value;
+  document.getElementById('wiz-vol-label').textContent = `${e.target.value}%`;
+});
+document.getElementById('wiz-vol-range').addEventListener('input', (e) => {
+  document.getElementById('wiz-vol-label').textContent = `${e.target.value}%`;
+  document.getElementById('vol-range').value = e.target.value;
+  document.getElementById('vol-label').textContent = `${e.target.value}%`;
 });
 
 document.getElementById('include-embeds').addEventListener('change', () => {
-  if (currentAppId) updateInviteDisplay(document.getElementById('verified-app-label').textContent.replace('Verified: ', '').split(' (')[0]);
+  if (currentAppId) updateInviteDisplay(currentBotName);
 });
 
 document.getElementById('open-portal-btn').addEventListener('click', () => {
@@ -764,30 +1198,36 @@ document.getElementById('verify-btn').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Verifying...';
   try {
-    const res = await callBackend('verify_save', collectPayload());
+    const res = await callBackend('verify_save', collectPayloadFrom('settings'));
     if (!res.ok) {
       showBanner('verify-banner', false, res.error || 'Token verification failed.');
     } else {
       const m = res.invite_url && res.invite_url.match(/client_id=(\d+)/);
       if (m) currentAppId = m[1];
-      updateInviteDisplay(res.bot_name || 'ytm-cord');
-      let note = `Connected as ${res.bot_name}. Saved .env${res.env_path ? ' at ' + res.env_path : ''}.`;
-      if (res.autostart_warning) note += ` Auto-start note: ${res.autostart_warning}`;
-      showBanner('verify-banner', true, note);
+      if (res.bot_name) currentBotName = res.bot_name;
+      updateInviteDisplay(currentBotName);
+      maxStepReached = Math.max(maxStepReached, 2);
+      await callBackend('restart_bot', {});
+      showBanner('verify-banner', 'ok', `Verified ${currentBotName} and saved .env. Moving to Step 2...`);
+      setTimeout(() => setWizardStep(2), 450);
     }
   } catch (err) {
     showBanner('verify-banner', false, String(err));
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Verify & Save';
+    btn.textContent = 'Verify Token & Continue →';
   }
 });
 
-document.getElementById('invite-open-btn').addEventListener('click', () => {
+function openInviteUrl() {
   if (!currentInviteUrl) return;
   if (HAS_IPC) callBackend('open_url', { url: currentInviteUrl });
   else window.open(currentInviteUrl, '_blank', 'noopener,noreferrer');
-});
+}
+
+document.getElementById('invite-open-btn').addEventListener('click', openInviteUrl);
+document.getElementById('wiz-invite-again-btn').addEventListener('click', openInviteUrl);
+document.getElementById('dash-invite-btn').addEventListener('click', openInviteUrl);
 
 document.getElementById('invite-copy-btn').addEventListener('click', async (e) => {
   if (!currentInviteUrl) return;
@@ -796,9 +1236,45 @@ document.getElementById('invite-copy-btn').addEventListener('click', async (e) =
   setTimeout(() => { e.target.textContent = 'Copy Invite URL'; }, 1500);
 });
 
+document.getElementById('step2-refresh-btn').addEventListener('click', () => callBackend('restart_bot', {}));
+document.getElementById('step2-back-btn').addEventListener('click', () => setWizardStep(1));
+document.getElementById('step2-next-btn').addEventListener('click', () => {
+  maxStepReached = Math.max(maxStepReached, 3);
+  setWizardStep(3);
+});
+
+document.getElementById('step3-back-btn').addEventListener('click', () => setWizardStep(2));
 document.getElementById('launch-bot-btn').addEventListener('click', async () => {
-  await callBackend('done', collectPayload());
-  document.getElementById('st-3').className = 'step-chip is-done';
+  const btn = document.getElementById('launch-bot-btn');
+  btn.disabled = true;
+  btn.textContent = 'Starting bot...';
+  try {
+    const payload = collectPayloadFrom('wiz');
+    syncSettingsControls(payload.default_volume_percent, payload.idle_timeout_secs, payload.sponsorblock, payload.autostart);
+    const res = await callBackend('verify_save', payload);
+    if (!res.ok) {
+      showBanner('step3-banner', false, res.error || 'Could not save settings.');
+    } else {
+      await callBackend('done', payload);
+      maxStepReached = 4;
+      setWizardStep(4);
+    }
+  } catch (err) {
+    showBanner('step3-banner', false, String(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save & Start Live Bot →';
+  }
+});
+
+document.getElementById('step4-back-btn').addEventListener('click', () => setWizardStep(3));
+document.getElementById('goto-dash-btn').addEventListener('click', () => selectTab('dashboard'));
+document.getElementById('wiz-hide-btn').addEventListener('click', () => HAS_IPC && callBackend('hide_window', {}));
+document.getElementById('dash-hide-btn').addEventListener('click', () => HAS_IPC && callBackend('hide_window', {}));
+document.getElementById('dash-restart-btn').addEventListener('click', () => callBackend('restart_bot', {}));
+document.getElementById('dash-rerun-wiz-btn').addEventListener('click', () => {
+  selectTab('walkthrough');
+  setWizardStep(1);
 });
 
 document.getElementById('save-settings-btn').addEventListener('click', async () => {
@@ -806,12 +1282,14 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
   btn.disabled = true;
   btn.textContent = 'Saving...';
   try {
-    const res = await callBackend('verify_save', collectPayload());
+    const payload = collectPayloadFrom('settings');
+    syncSettingsControls(payload.default_volume_percent, payload.idle_timeout_secs, payload.sponsorblock, payload.autostart);
+    const res = await callBackend('verify_save', payload);
     if (!res.ok) {
       showBanner('settings-banner', false, res.error || 'Failed to save settings.');
     } else {
       await callBackend('restart_bot', {});
-      showBanner('settings-banner', true, 'Settings saved and bot restarted.');
+      showBanner('settings-banner', 'ok', 'Settings saved and bot restarted.');
     }
   } catch (err) {
     showBanner('settings-banner', false, String(err));
@@ -821,16 +1299,12 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
   }
 });
 
-document.getElementById('hide-tray-btn').addEventListener('click', () => {
-  if (HAS_IPC) callBackend('hide_window', {});
-});
-
-document.getElementById('open-log-btn').addEventListener('click', () => {
-  if (HAS_IPC) callBackend('open_log', {});
-});
-
-document.getElementById('restart-bot-btn').addEventListener('click', () => {
-  if (HAS_IPC) callBackend('restart_bot', {});
+document.getElementById('hide-tray-btn').addEventListener('click', () => HAS_IPC && callBackend('hide_window', {}));
+document.getElementById('open-log-btn').addEventListener('click', () => HAS_IPC && callBackend('open_log', {}));
+document.getElementById('clear-logs-btn').addEventListener('click', async () => {
+  logEntries = [];
+  renderLogs();
+  if (HAS_IPC) await callBackend('clear_logs', {});
 });
 
 (async function hydrate() {
@@ -840,20 +1314,33 @@ document.getElementById('restart-bot-btn').addEventListener('click', () => {
       const s = st.snapshot;
       if (s.token) document.getElementById('token-input').value = s.token;
       if (s.guild_id) document.getElementById('guild-input').value = s.guild_id;
-      document.getElementById('vol-range').value = s.default_volume_percent ?? 100;
-      document.getElementById('vol-label').textContent = `${document.getElementById('vol-range').value}%`;
-      document.getElementById('idle-input').value = s.idle_timeout_secs ?? 300;
-      document.getElementById('sponsorblock-check').checked = s.sponsorblock_enabled ?? true;
       if (s.ytm_data_dir) document.getElementById('datadir-input').value = s.ytm_data_dir;
       if (s.rust_log) document.getElementById('log-input').value = s.rust_log;
-    }
-    if (typeof st.autostart_enabled === 'boolean') {
-      document.getElementById('autostart-check').checked = st.autostart_enabled;
+      syncSettingsControls(
+        s.default_volume_percent ?? 100,
+        s.idle_timeout_secs ?? 300,
+        s.sponsorblock_enabled ?? true,
+        Boolean(st.autostart_enabled)
+      );
     }
     if (st.autostart_supported === false) {
       document.getElementById('autostart-row').hidden = true;
+      document.getElementById('wiz-autostart-row').hidden = true;
     }
-    if (st.runtime) applyRuntimeStatus(st.runtime);
+    if (Array.isArray(st.logs)) {
+      logEntries = st.logs;
+      renderLogs();
+    }
+    if (st.runtime) {
+      applyRuntimeStatus(st.runtime);
+    }
+    if (st.needs_setup === false) {
+      maxStepReached = 4;
+      selectTab('dashboard');
+    } else {
+      setWizardStep(1);
+      selectTab('walkthrough');
+    }
   } catch {}
 })();
 </script>

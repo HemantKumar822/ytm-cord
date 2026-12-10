@@ -1,4 +1,4 @@
-// ytm-cord v0.2.0 interactive deck, tray simulator, motions, and OAuth2 invite builder
+// ytm-cord v0.2.1 interactive deck, tray simulator, motions, and OAuth2 invite builder
 
 const HERO_TRACKS = [
   {

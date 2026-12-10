@@ -12,6 +12,7 @@ use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
+use crate::RuntimeStatus;
 use crate::config::BotConfig;
 
 /// Repeat behavior for a guild's queue.
@@ -182,11 +183,17 @@ impl GuildState {
     }
 }
 
+/// Callback invoked when the bot's gateway status or joined server list updates.
+pub type StatusCallback = Arc<dyn Fn(RuntimeStatus) + Send + Sync>;
+
 /// Global bot state shared across Poise commands and Songbird event handlers.
 pub struct BotData {
     pub api: Arc<ytm_engine::Api>,
     pub guilds: DashMap<GuildId, Arc<Mutex<GuildState>>>,
     pub config: BotConfig,
+    pub guild_names: DashMap<GuildId, String>,
+    pub app_identity: std::sync::Mutex<(String, String)>,
+    pub status_cb: std::sync::Mutex<Option<StatusCallback>>,
 }
 
 impl BotData {
@@ -197,6 +204,40 @@ impl BotData {
             api,
             guilds: DashMap::new(),
             config,
+            guild_names: DashMap::new(),
+            app_identity: std::sync::Mutex::new((String::new(), String::new())),
+            status_cb: std::sync::Mutex::new(None),
+        }
+    }
+
+    /// Collect sorted joined server names and emit [`RuntimeStatus::Online`] if ready.
+    pub fn emit_online_status(&self, min_count: usize) {
+        let (bot_name, app_id) = {
+            let guard = self.app_identity.lock().unwrap_or_else(|e| e.into_inner());
+            guard.clone()
+        };
+        if app_id.is_empty() {
+            return;
+        }
+        let mut guilds: Vec<String> = self
+            .guild_names
+            .iter()
+            .map(|entry| entry.value().clone())
+            .collect();
+        guilds.sort_unstable();
+        let guild_count = guilds.len().max(min_count);
+        if let Some(cb) = self
+            .status_cb
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+        {
+            cb(RuntimeStatus::Online {
+                bot_name,
+                app_id,
+                guild_count,
+                guilds,
+            });
         }
     }
 

@@ -8,16 +8,18 @@ pub mod commands;
 pub mod config;
 #[cfg(windows)]
 pub mod desktop_app;
+pub mod log_feed;
 pub mod player;
 pub mod setup;
 pub mod state;
 
 use std::sync::Arc;
 
-use serenity::all::{ClientBuilder, GatewayIntents};
+use serenity::all::{ClientBuilder, FullEvent, GatewayIntents};
 use songbird::{SerenityInit, Songbird};
 use tokio::sync::oneshot;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::prelude::*;
 
 use crate::config::BotConfig;
 use crate::state::BotData;
@@ -31,6 +33,7 @@ pub enum RuntimeStatus {
         bot_name: String,
         app_id: String,
         guild_count: usize,
+        guilds: Vec<String>,
     },
     Error(String),
 }
@@ -131,17 +134,25 @@ fn init_logging(to_file: bool) {
             .append(true)
             .open(&log_path)
         {
-            tracing_subscriber::fmt()
-                .with_env_filter(filter)
-                .with_ansi(false)
-                .with_writer(std::sync::Mutex::new(file))
+            tracing_subscriber::registry()
+                .with(filter)
+                .with(log_feed::layer())
+                .with(
+                    tracing_subscriber::fmt::layer()
+                        .with_ansi(false)
+                        .with_writer(std::sync::Mutex::new(file)),
+                )
                 .init();
             tracing::info!(log = %log_path.display(), "initialized ytm-cord file logging");
             return;
         }
     }
 
-    tracing_subscriber::fmt().with_env_filter(filter).init();
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(log_feed::layer())
+        .with(tracing_subscriber::fmt::layer())
+        .init();
 }
 
 fn print_usage() {
@@ -191,21 +202,33 @@ pub async fn run_with_control(
 
     let songbird = Songbird::serenity();
     let shutdown_songbird = songbird.clone();
-    let status_cb = Arc::new(on_status);
+    let status_cb: crate::state::StatusCallback = Arc::new(on_status);
+    *data.status_cb.lock().unwrap_or_else(|e| e.into_inner()) = Some(status_cb);
 
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: commands::all_commands(),
+            pre_command: |ctx| {
+                Box::pin(async move {
+                    tracing::info!(
+                        command = %format!("/{}", ctx.command().qualified_name),
+                        user = %ctx.author().name,
+                        "running slash command"
+                    );
+                })
+            },
+            event_handler: |ctx, event, framework, data| {
+                Box::pin(handle_serenity_event(ctx, event, framework, data))
+            },
             on_error: |error| Box::pin(on_error(error)),
             ..Default::default()
         })
         .setup(move |ctx, ready, framework| {
             let data = data.clone();
-            let status_cb = status_cb.clone();
             Box::pin(async move {
                 tracing::info!(
                     user = %ready.user.name,
-                    guilds = ready.guilds.len(),
+                    servers = ready.guilds.len(),
                     engine = ytm_engine::engine_name(),
                     "connected to Discord gateway"
                 );
@@ -221,11 +244,17 @@ pub async fn run_with_control(
                     poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                     tracing::info!("registered slash commands globally");
                 }
-                status_cb(RuntimeStatus::Online {
-                    bot_name: ready.user.name.clone(),
-                    app_id: ready.application.id.to_string(),
-                    guild_count: ready.guilds.len(),
-                });
+                if ready.guilds.is_empty() {
+                    tracing::warn!(
+                        "bot connected to Discord, but has not joined any server yet — use Invite Bot to Server ('Add to Server')"
+                    );
+                }
+                {
+                    let mut id = data.app_identity.lock().unwrap_or_else(|e| e.into_inner());
+                    id.0 = ready.user.name.clone();
+                    id.1 = ready.application.id.to_string();
+                }
+                data.emit_online_status(ready.guilds.len());
                 Ok(data)
             })
         })
@@ -284,11 +313,64 @@ async fn cleanup_active_calls(data: &BotData, songbird: &Songbird) {
     }
 }
 
+async fn handle_serenity_event(
+    _ctx: &serenity::all::Context,
+    event: &FullEvent,
+    _framework: poise::FrameworkContext<'_, Arc<BotData>, commands::Error>,
+    data: &Arc<BotData>,
+) -> Result<(), commands::Error> {
+    match event {
+        FullEvent::GuildCreate { guild, is_new } => {
+            let prev = data.guild_names.insert(guild.id, guild.name.clone());
+            if prev.is_none() || *is_new == Some(true) {
+                tracing::info!(
+                    server = %guild.name,
+                    total_servers = data.guild_names.len(),
+                    "bot is active in Discord server"
+                );
+            }
+            data.emit_online_status(0);
+        }
+        FullEvent::GuildDelete { incomplete, .. } => {
+            data.guild_names.remove(&incomplete.id);
+            tracing::warn!(guild_id = %incomplete.id, "removed from Discord server");
+            data.emit_online_status(0);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 async fn on_error(error: poise::FrameworkError<'_, Arc<BotData>, commands::Error>) {
     match error {
+        poise::FrameworkError::GuildOnly { ctx, .. } => {
+            let bot_name = ctx.cache().current_user().name.clone();
+            let msg = if ctx.guild_id().is_some() {
+                format!(
+                    "**{bot_name} is not a member of this server yet.**\n\n\
+                     Discord ran `/{}` via a personal **Add to My Apps** (User Install) link, so {bot_name} cannot see members or join voice channels here.\n\
+                     Open **ytm-cord** -> **Invite Bot to Server**, pick **Add to Server**, and select this server.",
+                    ctx.command().qualified_name
+                )
+            } else {
+                "Music commands only work inside a Discord server channel, not in DMs.".to_owned()
+            };
+            tracing::warn!(
+                command = %format!("/{}", ctx.command().qualified_name),
+                user = %ctx.author().name,
+                guild_id = ?ctx.guild_id(),
+                "command blocked: bot is not installed as a server member here"
+            );
+            if let Err(send_err) = ctx
+                .send(poise::CreateReply::default().content(msg).ephemeral(true))
+                .await
+            {
+                tracing::debug!("failed to send GuildOnly explanation: {send_err:?}");
+            }
+        }
         poise::FrameworkError::Command { error, ctx, .. } => {
             let cmd_name = ctx.command().qualified_name.clone();
-            tracing::warn!(command = %cmd_name, user = %ctx.author().id, "command error: {error:#}");
+            tracing::warn!(command = %cmd_name, user = %ctx.author().name, "command error: {error:#}");
             if let Err(send_err) = ctx
                 .send(
                     poise::CreateReply::default()

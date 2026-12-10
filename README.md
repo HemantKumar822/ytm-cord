@@ -63,12 +63,12 @@ Download and run **`ytm-cord-setup-x86_64.exe`** from the [latest release](https
 
 ### 2. Configure & Invite in the Native Control Window
 
-When `ytm-cord` starts without a configured `DISCORD_TOKEN` (missing, blank, or still set to `your_discord_bot_token_here`), it opens a native **Control & Setup** desktop window (and places the `ytm-cord` icon in your Windows System Tray):
+When `ytm-cord` starts without a configured `DISCORD_TOKEN` (missing, blank, or still set to `your_discord_bot_token_here`), it opens a 4-step guided **Control & Setup** desktop window (one screen at a time) and places `ytm-cord` in your Windows System Tray:
 
-1. Follow the interactive **Walkthrough & Invite** tab to create an app in the [Discord Developer Portal](https://discord.com/developers/applications) and copy your Bot Token.
-2. Paste your `DISCORD_TOKEN` and click **Verify & Save**. `ytm-cord` checks the token against Discord, writes `.env` next to the executable, and builds your **Invite Bot to Server** link.
-3. Click **Invite Bot to Server**, then click **Start Bot & Minimize to Tray**.
-4. Right-click the `ytm-cord` icon in the **Windows System Tray** anytime to check connection status, open **Setup & Settings** (adjust volume, idle timeout, SponsorBlock, dev guild ID, auto-start), invite the bot, open `ytm-cord.log`, restart, or quit.
+1. **Step 1 — Bot Token:** Open the [Discord Developer Portal](https://discord.com/developers/applications), create an app, ensure **Guild Install** is enabled under **Installation**, copy your Bot Token under **Bot**, paste it, and click **Verify Token & Continue**.
+2. **Step 2 — Invite Bot to Your Server:** Click **Invite Bot to Server**, pick **Add to Server** -> select your server *(do **not** choose "Add to My Apps" / User Install, or Discord commands will show up without adding the bot as a server member and fail with `can only be used inside a server`)*. Watch the live Server Radar turn green as soon as the bot joins.
+3. **Step 3 — Preferences:** Set default volume, idle timeout, SponsorBlock, and optional Windows login auto-start, then click **Save & Start Live Bot**.
+4. **Step 4 — Live Running Dashboard & Logs:** Monitor connected server names and simplified real-time activity logs, then click **Minimize to Tray**. Right-click the tray icon anytime to reopen **Running & Logs**, adjust settings, restart, or quit.
 
 *(On Linux/macOS—or when running with `--cli`—`ytm-cord` falls back to a local `127.0.0.1` setup wizard in your browser.)*
 
@@ -131,7 +131,7 @@ Run `ytm-cord --help` to see all supported flags:
 | `--background` | Start silently in the Windows system tray (detaching any console) and write logs to `ytm-cord.log`. |
 | `--cli` | Run in terminal/CLI mode without the desktop system tray or native setup window. |
 | `-h`, `--help` | Print help information and exit. |
-| `-V`, `--version` | Print version information (`ytm-cord 0.2.0`) and exit. |
+| `-V`, `--version` | Print version information (`ytm-cord 0.2.1`) and exit. |
 
 ### Environment Variables (`.env`)
 

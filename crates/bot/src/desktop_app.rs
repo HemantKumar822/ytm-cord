@@ -12,7 +12,7 @@ use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuIt
 use tray_icon::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use wry::{WebContext, WebView, WebViewBuilder};
 
-use crate::{RuntimeStatus, autostart, config, setup};
+use crate::{RuntimeStatus, autostart, config, log_feed, setup};
 
 const ICON_PNG: &[u8] = include_bytes!("../../../assets/icon/icon.png");
 
@@ -24,6 +24,7 @@ enum UserEvent {
     IpcReply { id: u64, json: String },
     SyncAutostart(bool),
     Status(RuntimeStatusPayload),
+    Log(log_feed::LogEntry),
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -32,6 +33,7 @@ struct RuntimeStatusPayload {
     bot_name: Option<String>,
     app_id: Option<String>,
     guild_count: usize,
+    guilds: Vec<String>,
     detail: Option<String>,
     env_path: Option<String>,
     log_path: String,
@@ -47,6 +49,7 @@ impl RuntimeStatusPayload {
                 bot_name: None,
                 app_id: None,
                 guild_count: 0,
+                guilds: Vec::new(),
                 detail: None,
                 env_path,
                 log_path,
@@ -56,6 +59,7 @@ impl RuntimeStatusPayload {
                 bot_name: None,
                 app_id: None,
                 guild_count: 0,
+                guilds: Vec::new(),
                 detail: None,
                 env_path,
                 log_path,
@@ -64,11 +68,13 @@ impl RuntimeStatusPayload {
                 bot_name,
                 app_id,
                 guild_count,
+                guilds,
             } => Self {
                 state: "online".to_owned(),
                 bot_name: Some(bot_name),
                 app_id: Some(app_id),
                 guild_count,
+                guilds,
                 detail: None,
                 env_path,
                 log_path,
@@ -78,6 +84,7 @@ impl RuntimeStatusPayload {
                 bot_name: None,
                 app_id: None,
                 guild_count: 0,
+                guilds: Vec::new(),
                 detail: Some(err),
                 env_path,
                 log_path,
@@ -199,6 +206,11 @@ pub fn run_desktop_tray(force_setup: bool, background: bool) -> anyhow::Result<(
         let _ = menu_proxy.send_event(UserEvent::Menu(event.id.0));
     }));
 
+    let log_proxy = proxy.clone();
+    log_feed::set_listener(move |entry| {
+        let _ = log_proxy.send_event(UserEvent::Log(entry.clone()));
+    });
+
     let (ctrl_tx, worker_handle) = spawn_bot_supervisor(proxy.clone());
     let http_client = reqwest::Client::new();
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -263,6 +275,15 @@ pub fn run_desktop_tray(force_setup: bool, background: bool) -> anyhow::Result<(
                     {
                         let _ = wv.evaluate_script(&format!(
                             "window.__ytmPushStatus && window.__ytmPushStatus({json});"
+                        ));
+                    }
+                }
+                UserEvent::Log(entry) => {
+                    if let Some((_, ref wv)) = ui_window
+                        && let Ok(json) = serde_json::to_string(&entry)
+                    {
+                        let _ = wv.evaluate_script(&format!(
+                            "window.__ytmPushLog && window.__ytmPushLog({json});"
                         ));
                     }
                 }
@@ -337,12 +358,21 @@ pub fn run_desktop_tray(force_setup: bool, background: bool) -> anyhow::Result<(
                             let payload = serde_json::json!({
                                 "autostart_supported": cfg!(windows),
                                 "autostart_enabled": autostart::is_enabled().unwrap_or(false),
+                                "needs_setup": config::needs_setup(),
                                 "snapshot": config::read_setup_snapshot(),
                                 "runtime": runtime,
+                                "logs": log_feed::recent_entries(),
                             });
                             if let Ok(json) = serde_json::to_string(&payload) {
                                 let _ = proxy.send_event(UserEvent::IpcReply { id: msg.id, json });
                             }
+                        }
+                        "clear_logs" => {
+                            log_feed::clear();
+                            let _ = proxy.send_event(UserEvent::IpcReply {
+                                id: msg.id,
+                                json: "{\"ok\":true}".to_owned(),
+                            });
                         }
                         "open_url" => {
                             if let Some(url) = msg.payload.get("url").and_then(|v| v.as_str()) {
@@ -385,9 +415,6 @@ pub fn run_desktop_tray(force_setup: bool, background: bool) -> anyhow::Result<(
                         }
                         "done" => {
                             let _ = ctrl_tx.send(BotCtrl::Restart);
-                            if let Some((ref win, _)) = ui_window {
-                                win.set_visible(false);
-                            }
                             let _ = proxy.send_event(UserEvent::IpcReply {
                                 id: msg.id,
                                 json: "{\"ok\":true}".to_owned(),
@@ -496,8 +523,8 @@ fn create_control_window(
 ) -> anyhow::Result<(Window, WebView)> {
     let window = WindowBuilder::new()
         .with_title("ytm-cord — Control & Setup")
-        .with_inner_size(LogicalSize::new(780.0, 640.0))
-        .with_min_inner_size(LogicalSize::new(620.0, 520.0))
+        .with_inner_size(LogicalSize::new(840.0, 680.0))
+        .with_min_inner_size(LogicalSize::new(660.0, 540.0))
         .with_window_icon(Some(icon))
         .build(target)?;
 
