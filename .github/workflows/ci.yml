@@ -10,6 +10,51 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  secret-hygiene:
+    name: Secret & Privacy Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tracked files for secrets and local paths
+        run: |
+          set -euo pipefail
+          status=0
+
+          echo "Checking for tracked .env or sensitive key files..."
+          bad_files=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.(secret|pem|key)$|(^|/)ytmapi\.json$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$bad_files" ]; then
+            echo "::error::Sensitive or .env files are tracked in git:"
+            echo "$bad_files"
+            status=1
+          fi
+
+          echo "Checking tracked files for Discord bot tokens..."
+          if git grep -nI -E -e '[MN][A-Za-z0-9]{23,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}'; then
+            echo "::error::Possible Discord bot token detected in tracked files."
+            status=1
+          fi
+
+          echo "Checking tracked files for GitHub tokens..."
+          if git grep -nI -E -e 'gh[pousr][_]'; then
+            echo "::error::Possible GitHub token detected in tracked files."
+            status=1
+          fi
+
+          echo "Checking tracked files for private keys..."
+          if git grep -nI -E -e '-----BEGIN[ A-Z]*PRIVATE[ ]KEY-----'; then
+            echo "::error::Private key header detected in tracked files."
+            status=1
+          fi
+
+          echo "Checking tracked files for personal C:\\Users\\ paths..."
+          if git grep -nI -E -e 'C[:]\\Users\\'; then
+            echo "::error::Personal Windows user path detected in tracked files."
+            status=1
+          fi
+
+          exit "$status"
+
   check:
     name: Build, Lint & Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

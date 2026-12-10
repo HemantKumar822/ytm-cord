@@ -8,6 +8,9 @@ Cargo.lock
 !.env.example
 ytmapi.json
 *.log
+*.secret
+*.pem
+*.key
 
 # IDE & OS files
 .DS_Store
